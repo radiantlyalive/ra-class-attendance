@@ -2,19 +2,16 @@
 
 Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
-## Status (2026-12-02)
+## Status (2026-12-02, about 13:10 Bali)
 
-- **LIVE since 2026-12-02 04:33 UTC (12:33 Bali): `DRY_RUN="false"`.** Go-live was approved by Haidar with an explicit yes for that action. Worker: `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. Every Momence event is now sent to Klaviyo as an event, and member events create or update profiles. No one is subscribed to marketing. No class list is touched (`AUTO_CREATE_LISTS="false"` and no mappings exist). `SIGNATURE_MODE="log"`.
-- **Cloudflare:** KV namespace `STATE` created (id in `wrangler.jsonc`). All six secrets are saved on the Worker (checked by name only): `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`.
-- **Momence:** OAuth client "Class Attendance" created (no redirect URI, the Worker uses the password grant). Outgoing webhook created for the Worker URL; it has no event picker, so Momence sends every event. The existing Anniversary booking clients and webhook belong to `ra-anniversary-booking`, a separate Worker, and are untouched.
-- **Klaviyo:** private key created with Events, Profiles and Lists at Full Access and everything else at No Access. No subscription access, by design.
-- **Code:** typechecks, 32 tests pass. `src/momence/shape.ts` has exact types from the OpenAPI schema, session `type` is resolved per C1, and payment events are built per C2.
-- **Real traffic seen (2026-12-02):** real check-ins, bookings, a cancellation, a payment and a member profile update all arrived and were processed in dry run with no errors. A booking of "Community | Monk Meditation and Mantra Chanting" at 12:06 Bali time produced `member-assigned` and `session-booked`. Check-ins of class sessions reached the list step and were skipped because no list is mapped (D2). `Payment Succeeded` was built from a real payment lookup. Session type resolved with no `session_type_unresolved` warnings (C1 works on real data).
-- **Still open:** G1 (signature scheme is wrong, see gaps table), G5 and G8 partly. `reconcile.ts` is not implemented. D1 to D5 are not decided.
-- **First live event confirmed (2026-12-02 04:36 UTC):** a booking of "Open shala for self practice" produced a `Session Booked` event in Klaviyo (metric on the API integration) with `session_name`, `session_type` (`fitness`), `session_start_local` (Bali time), `source` momence and `$event_id` `session-booked:<bookingId>`.
-- **Fixed:** profile events (`member-assigned`, `member-address-*`) now report `dry_run` instead of `sent` when `DRY_RUN` is true.
-- **Redeployed 2026-12-02 before go-live:** `CLASS_SESSION_TYPES=fitness,special-event-new` is live, so "Community |" sessions are treated as classes. `DRY_RUN`, `AUTO_CREATE_LISTS` and `SIGNATURE_MODE` unchanged.
-- **Diagnostic live:** a redeploy (dry run) added `signature_diagnostic` logging for G1. On a signature mismatch it logs which candidate scheme matched, the signature length and shape, and header names only, never secrets, signatures or bodies. Remove it once G1 is closed. `reconcile.ts` is not implemented. D1 to D5 are not decided.
+- **Live:** `DRY_RUN="false"` since 04:33 UTC (12:33 Bali), approved by Haidar with an explicit yes for that action. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. Current version `36f5dcbd`, deployed 05:04 UTC with the post-class follow-up job.
+- **Config:** `CLASS_SESSION_TYPES=fitness,special-event-new`, `AUTO_CREATE_LISTS=false` (no class lists, deferred), `SIGNATURE_MODE=log`.
+- **Cloudflare:** KV namespace `STATE` (id in `wrangler.jsonc`) and six secrets, checked by name only: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD` (the shared marketing account, D3), `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`.
+- **Momence:** OAuth client "Class Attendance" (no redirect URI, password grant). Outgoing webhook to the Worker URL, no event picker so every event is sent. The Anniversary booking clients and webhook belong to `ra-anniversary-booking` and are untouched.
+- **Klaviyo:** private key with Events, Profiles and Lists at Full Access, everything else No Access, no subscription access. Confirmed live: `Session Booked` on a real profile with the designed properties and no test or flow-suppression fields.
+- **Code:** typechecks, 46 tests pass. Exact Momence response types from the OpenAPI schema (`src/momence/shape.ts`), session `type` resolved per C1, payment events per C2, dry-run outcome fix, `signature_diagnostic` logging for G1, and the follow-up job (`src/handlers/followup.ts`).
+- **Not yet seen live:** check-in and payment events (earlier ones ran in dry run), and the first `Class Follow-up Due` run (due about 05:30 UTC).
+- **Still open:** G1 (signature scheme does not match the docs), G5 and G8 partly, `reconcile.ts` not implemented, how attendees opt in to marketing (D4), the Klaviyo account time zone shows GMT+7 where Bali is GMT+8.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -107,27 +104,27 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 
 Rule for every phase: write one thing, read it back, then continue. No deploy and no `DRY_RUN=false` without an explicit yes from Haidar or Rafa for that specific step.
 
-### Phase 0: repo and accounts (Haidar) - DONE except D3
+### Phase 0: repo and accounts (Haidar) - DONE
 - [x] GitHub repo created and pushed.
 - [x] KV namespace `STATE` created, id in `wrangler.jsonc`.
 - [x] Momence OAuth client created, webhooks available.
 - [x] Secrets saved in the Cloudflare dashboard (the session cannot use Haidar's terminal). Never paste secrets into chat or code.
-- [ ] D3: confirm the Momence staff user behind `MOMENCE_USERNAME`. It is not recorded which user was used. If it is a personal login, treat that as temporary until Rafa decides.
+- [x] D3: the staff user behind `MOMENCE_USERNAME` is the shared marketing account (Rafa's decision, confirmed by Haidar). Its Momence role should be no broader than needed.
 
 ### Phase 1: close the gaps in dry run
 1. [x] Deployed once with `DRY_RUN=true` (explicit yes given). Momence outgoing webhook points at the Worker URL.
-2. [ ] Capture real deliveries from the Worker logs (`wrangler tail`). Close G1, G2. Needs a real class check-in and one payment.
-3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema read, G3 and G4 closed, G7 closed for payments, C1 and C2 built. Remaining: confirm on a real response (needs the first real webhook).
-4. [ ] Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
-5. [ ] Check a check-in end to end in the logs: event body, list resolution, no errors.
-6. [ ] Check whether the session webhooks carry `type` (C1). If not, every first check-in of a session costs one extra list call.
-7. [ ] Decide `SIGNATURE_MODE`: once the signature format is confirmed (G1), set it to `enforce` (needs an explicit yes).
+2. [~] Real deliveries are arriving and were read from the Worker logs (Cloudflare observability API). G1 is narrowed but open, G2 partly closed. A live check-in and payment have not been seen yet.
+3. [x] OpenAPI schema read. G3 and G4 closed, G7 closed for payments, `shape.ts` has exact types, C1 and C2 built with tests. Confirm on a live check-in and payment.
+4. [~] G6 closed, G5 supported by real sessions. `CLASS_SESSION_TYPES` is `fitness,special-event-new` (D5, approved).
+5. [ ] Check a live check-in end to end: event body in Klaviyo, no errors. (List resolution is skipped: lists are deferred.)
+6. [x] Session type resolves on real sessions with no `session_type_unresolved` warnings (C1). Not yet known whether the session webhooks carry `type`, which only affects speed.
+7. [ ] `SIGNATURE_MODE`: stays `log` until G1 is closed (needs an explicit yes to enforce). The secret header already authenticates requests.
 
-### Phase 2: Klaviyo go-live
-1. Rafa signs off D1, D2, D4.
-2. Seed class-list mappings for existing lists (key `classlist:<slug>` in KV) or flip `AUTO_CREATE_LISTS` per D2.
-3. With an explicit yes, set `DRY_RUN=false`. Check Klaviyo: metric appears, event on the profile, profile on the class list.
-4. Save and publish are separate confirmations.
+### Phase 2: Klaviyo go-live - DONE for events
+1. [x] D1 approved (event names, including `Class Follow-up Due`), D2 prefix approved and lists deferred, D4 "never subscribes" approved, D5 decided. D4's opt-in method is still open.
+2. [x] Class-list mappings: deferred. Events plus segments are enough for now.
+3. [x] `DRY_RUN=false` since 2026-12-02 04:33 UTC, with an explicit yes. `Session Booked` confirmed in Klaviyo.
+4. Save and publish are separate confirmations (applies to the post-class flow).
 
 ### Phase 3: safety net and backfill
 1. Implement `src/handlers/reconcile.ts` (design is in the file header).
@@ -135,33 +132,37 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 3. Optional: Cloudflare Queues for retries if the paid plan is available. Not needed for v1.
 
 ### Phase 4: Klaviyo build (separate task, uses the Klaviyo connector)
-- Segments, for example "Checked in to RA Vinyasa, last 90 days".
+- Segments, for example "Checked in to RA Vinyasa, last 90 days" (not built yet).
+- Post-class flow: draft being created after the first `Class Follow-up Due` run, see "Post-class email".
 - Flows triggered on the real metric, per `ra-klaviyo-event-flow-launch` rules. Remember flows only fire on new events.
 
 ## Next steps
 
 Haidar:
-1. Watch the first live events: check Klaviyo shows the metrics on the right profiles, and tell Claude about anything odd.
-2. Make one booking or check-in in Momence so the signature diagnostic (G1) gets a delivery.
-3. D2 allowlist: DEFERRED. Haidar decided (2026-12-02) that events plus segments are enough for now, so no class lists are created and no mappings are seeded. Per-class grouping is done with Klaviyo segments on `Session Checked In` by `session_name` (phase 4). Lists can be added later for specific classes; the proposal is kept in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
-4. D4: confirm what "make it live" means (go-live is `DRY_RUN=false`, a separate yes) and how class attendees opt in to marketing.
+1. Check yourself in to a class in Momence, so the live `Session Checked In` event can be confirmed.
+2. Ask Abe whether the existing booking engine subscribes people to "Physical Payment | Client" at booking (D4). The post-class email only reaches subscribed profiles.
+3. Make sure info@radiantlyalive.com is monitored, because the post-class email invites replies.
+4. G1: ask Momence support for the exact `x-webhook-signature` scheme, or decide to keep the secret header as the permanent authentication.
+5. D4: decide how attendees opt in to marketing (Klaviyo form is the recommended route).
+6. Ask Rafa to check the Klaviyo account time zone (GMT+7, Bali is GMT+8).
+7. When the draft post-class flow has been read back, give a separate explicit yes to set it live.
 
-Claude, after the test (dry run only):
-1. Read the Worker logs. Close G1 and G2. Capture one real sample of each event type and add tests built from them.
-2. Close G5 and G6 with one `GET /host/sessions` call. Set `CLASS_SESSION_TYPES`.
-3. Check the check-in end to end: event body, class list resolution, no errors, no emails or names in logs.
-4. Propose `SIGNATURE_MODE=enforce` and ask for an explicit yes.
-5. Update the gaps table and this plan, then commit.
+Claude:
+1. After the 05:30 UTC cron run: check the follow-up logs and the `Class Follow-up Due` metric, then create the post-class flow as a draft on that real metric and read it back. Never set it live without Haidar's yes.
+2. Collect real session names and types from the KV session cache over a few days, then update `docs/CLASS_LISTS.md` if lists are wanted later.
+3. G1: act on Momence support's answer, or run one more diagnostic round (needs a deploy yes).
+4. Phase 3 when asked: implement `reconcile.ts` and the backfill (start with Monday 30 Nov, RA Vinyasa). Phase 4 when asked: per-class segments from `Session Checked In`.
 
-Not before the above, and each needing an explicit yes: seed class-list mappings (D2), set `DRY_RUN=false` (phase 2), build the reconcile cron (phase 3).
+Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`, creating Klaviyo lists, seeding list mappings, any backfill, any deploy.
 
 ## Post-class email (2026-12-02)
 
-- **Decided (Haidar, 2026-12-02):** timing option A (the Worker sends the follow-up event), copy approved, event name `Class Follow-up Due`, button links to https://www.radiantlyalive.com/classes, sender marketing@radiantlyalive.com, reply-to info@radiantlyalive.com, one email per person per day, all session types. The event name is a D1 item: confirm Rafa has approved it before the first deploy, because renaming a metric later splits its history.
-- **Template:** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Read back with the schedule link in place. Not attached to any flow yet.
-- **Worker job built, not deployed:** `src/handlers/followup.ts`, run by the existing 30-minute cron. 46 tests pass. It sends `Class Follow-up Due` for each checked-in, not cancelled booking of a session that ended 30 minutes to 3 hours ago. It marks each booking in KV only after a real send, so dry run never marks, and the Klaviyo unique id stops double sends.
-- **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. It depends on the other system that subscribes people at booking (Abe has not confirmed it).
-- **Next:** deploy (explicit yes), wait for the first `Class Follow-up Due` event so the metric exists, create the flow as a draft on that real metric (trigger the metric, re-entry once per day, smart sending off, sender and reply-to as above), then go live with a separate explicit yes. Flows fire only on new events.
+- **Decided (Haidar, with Rafa's approval relayed, 2026-12-02):** timing option A (the Worker sends the follow-up event), the copy, event name `Class Follow-up Due`, subject "How do you feel after class?", preview "Reply and tell us. We would like to hear it.", button to https://www.radiantlyalive.com/classes, sender marketing@radiantlyalive.com (label "Radiantly Alive Yoga"), reply-to info@radiantlyalive.com, one email per person per day, all session types.
+- **Template (done):** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Read back with the schedule link in place. Not yet opened in the Klaviyo editor or an Outlook inbox.
+- **Worker job (deployed 05:04 UTC):** `src/handlers/followup.ts`, run by the 30-minute cron. Sends `Class Follow-up Due` for each checked-in, not cancelled booking of a session that ended 30 minutes to 3 hours ago, so the email follows 30 to 60 minutes after class. A KV mark per booking (set only after a real send) plus the Klaviyo unique id stop double sends. The first run sends for classes that ended in the last three hours, and no flow exists yet, so nobody is emailed.
+- **Flow (not created yet):** to be created as a draft on the real `Class Follow-up Due` metric once it exists: email action using `UnFUJZ`, smart sending off, UTM tracking, re-entry once per day. Flows fire only on new events, so nothing is backfilled. A scheduled check runs after the 05:30 UTC cron to do this.
+- **Go live:** a separate explicit yes from Haidar.
+- **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. That depends on the other system that subscribes people at booking, which Abe has not confirmed.
 
 ## Test matrix (extend in phase 1)
 

@@ -1,6 +1,6 @@
-# Event map: Momence to Klaviyo (PROPOSED, needs Rafa's approval)
+# Event map: Momence to Klaviyo (approved by Rafa, D1)
 
-Names below are proposals (decision D1). They live in `src/events.ts` and can be renamed in one place before go-live.
+Names below are approved by Rafa (decision D1, relayed by Haidar 2026-12-02), including `Class Follow-up Due`. They live in `src/events.ts`. Renaming a metric after it exists splits its history in Klaviyo, so avoid it.
 
 ## Activity events
 
