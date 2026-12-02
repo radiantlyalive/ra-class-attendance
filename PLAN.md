@@ -1,8 +1,10 @@
-# Plan: Momence API v2 to Klaviyo Worker (Radiantly Alive)
+# Plan: ra-class-attendance (Momence API v2 to Klaviyo Worker, Radiantly Alive)
 
-Status: scaffold built, typechecks, 18 unit tests pass, bundle compiles. Nothing is deployed. `DRY_RUN` is `"true"`.
+Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
-Read `CLAUDE.md` first for working rules.
+Status (2026-12-02): scaffold built, typechecks, 18 unit tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 is in progress: the OpenAPI schema has been read (see "Schema findings" and "Open conflicts" below). `src/momence/shape.ts` is still the guessed version, waiting on the conflicts below.
+
+Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
 ## Goal
 
@@ -48,19 +50,37 @@ Facts:
 - Lists are paged with 0-based `page` and `pageSize` (sessions up to 200, bookings up to 100).
 - A third-party article (usecarly.com) claims Momence has no webhooks. The official docs contradict it. Trust the official docs.
 
+## Schema findings (OpenAPI schema, read 2026-12-02)
+
+Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222 schemas). Server `https://api.momence.com`, paths start `/api/v2`, so `MOMENCE_BASE_URL` is right. The schema documents no webhook payloads, so G1 and G2 still need a real delivery.
+
+| Endpoint | Response shape |
+|---|---|
+| `GET /host/sessions` (list) | `{pagination, payload[]}`. Each `HostSessionDto` has `id, name, type, semesterId, description, startsAt, endsAt, durationInMinutes, capacity, bookingCount, teacher, isRecurring, isCancelled, isInPerson, isDraft, inPersonLocation, tags`. Filters: `types[]`, `startAfter/Before`, `endAfter/Before`, `teacherId`, `locationId`, `includeCancelled`. |
+| `GET /host/sessions/{id}` (detail) | Bare `HostSessionDetailDto`, no `payload` wrapper. Has `id, name, startsAt, endsAt, capacity, bookingCount, teacher, isRecurring, isCancelled, isInPerson, isDraft, inPersonLocation, tags` and zoom/stream fields. **No `type` field.** |
+| `GET /host/sessions/{id}/bookings` | `{pagination, payload[]}`. Each `HostSessionBookingDto`: `id, member{id, firstName, lastName, email, phoneNumber, pictureUrl}, roomSpotId, checkedIn (boolean), ticketsBought, createdAt, isRecurring, recurringBookingId, cancelledAt (nullable)`. Param `includeCancelled`, `pageSize` max 100. |
+| `GET /host/members/{id}` | Bare `HostMemberDto`: `id, firstName, lastName, email, phoneNumber, pictureUrl, firstSeen, lastSeen, visits, customerFields, customerTags`. `email` is required. |
+| `GET /host/members` and `POST /host/members/list` | `{pagination, payload[]}` of `HostMemberDto`. Free-text `query` param. The schema does not say whether `query` matches email. |
+| `GET /host/payment-transactions/{id}` | Bare `ApiV2HostPaymentTransactionDto`: `id, payingMember, paymentStatus, currency, paidInCurrency, purchaseType, paymentSource, sales[], transactionItems[], refunds[], failure, createdAt`. |
+
 ## Open gaps (not stated in the docs; verify before relying on them)
 
 | # | Gap | How to close it |
 |---|-----|-----------------|
 | G1 | Signature details: HMAC key, encoding, exact signed bytes. The code assumes HMAC-SHA256 of the inner payload string keyed with the webhook secret, hex or base64. | Capture one real webhook (phase 1) and test. Then set `SIGNATURE_MODE` to `enforce`. |
 | G2 | Event name format: docs show both `session.booked` and `session-booked`. | The code accepts both. Confirm from a real delivery. |
-| G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | Read the OpenAPI schema above and replace the guesses with exact types. |
-| G4 | How a booking shows "checked in". Needed by the cron reconcile. | OpenAPI schema or a real response. |
+| G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | **Schema read, shapes documented above.** Member and bookings are unambiguous. Session detail has no `type` (conflict C1). Replace the guesses once C1 is decided, then add tests from the schema examples. |
+| G4 | How a booking shows "checked in". Needed by the cron reconcile. | **Closed by schema:** `checkedIn: boolean`, with `cancelledAt` nullable. Confirm on a real response during phase 1. |
 | G5 | Is session type `fitness` what Momence calls a "Class"? | `GET /host/sessions?types=fitness` and compare with "Class \| RA Vinyasa" on the dashboard. |
 | G6 | Does `session.name` include the "Class \|" prefix? Affects the list name and the class-name key. | Same call as G5. |
-| G7 | No member lookup by email found, and no payment-transaction lookup. The three `payment-transaction-*` events carry only `{id}`, so they are not handled yet. | OpenAPI schema. Until found, payments are not pushed as events. |
+| G7 | No member lookup by email found, and no payment-transaction lookup. The three `payment-transaction-*` events carry only `{id}`, so they are not handled yet. | **Schema disagrees with this row, see conflict C2.** Payments stay unhandled until decided. |
 | G8 | Webhook retry policy, timeout, expected response code. Rate limits (docs only mention report limits). | Ask Momence support or observe. |
 | G9 | Klaviyo API revision. `2025-10-15` is set; a newer one may exist. | Check Klaviyo API docs and update `KLAVIYO_REVISION`. |
+
+## Open conflicts (schema versus this plan or the code; not resolved, waiting for a decision)
+
+- **C1 Session `type` is not on the detail endpoint.** Code and phase 1 assume `GET /host/sessions/{id}` returns `type` (`src/handlers/process.ts` checks `session.type` against `CLASS_SESSION_TYPES`). The schema says the detail response has no `type`; only the list endpoint does. As written, every detail lookup would give `type` of `unknown` and no check-in would reach a class list. Options to decide between: use `type` from the `session-created` and `session-updated` webhook payloads (undocumented in the schema), look it up through `GET /host/sessions?types=...`, or both. G5 and G6 also need one real sessions call.
+- **C2 Payment lookup exists.** This plan says no payment-transaction lookup was found (G7). The schema has `GET /host/payment-transactions/{id}`. Decide whether to build payment events now or wait for D1. Member lookup by email is still unconfirmed (`query` param semantics).
 
 ## Decisions for Rafa (do not make these on his behalf)
 
@@ -83,7 +103,7 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 ### Phase 1: close the gaps in dry run
 1. Deploy once with `DRY_RUN=true` (needs an explicit yes). Point a Momence outgoing webhook at `https://<worker>/webhooks/momence`.
 2. Capture real deliveries from the Worker logs. Close G1, G2.
-3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples.
+3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema fetched and read, G4 closed, G3 and G7 waiting on conflicts C1 and C2.
 4. Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
 5. Check a check-in end to end in the logs: event body, list resolution, no errors.
 

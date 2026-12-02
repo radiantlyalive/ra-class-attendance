@@ -10,8 +10,9 @@ import { log } from '../lib/log';
  *   3. For each booking that is checked in and not cancelled, run the same processing as a
  *      session-booking-checked-in webhook. The Klaviyo unique_id (event:bookingId) makes repeats harmless.
  *
- * Blocked on: how the bookings response represents check-in. The docs did not show the response schema.
- * Read it from https://static.momence.com/schema/api-v2-schema.yaml or a real response first.
+ * Check-in is `checkedIn: boolean` on each booking, and `cancelledAt` is set when cancelled (OpenAPI schema,
+ * PLAN.md G4). Still blocked on session `type` (PLAN.md conflict C1), which the sessions list returns
+ * but the session detail does not.
  */
 export async function reconcileRecentSessions(_env: Env): Promise<void> {
   log('info', 'reconcile_not_implemented');

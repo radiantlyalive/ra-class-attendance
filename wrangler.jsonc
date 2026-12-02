@@ -1,6 +1,6 @@
 {
   // No secrets in this file. Secrets are set with: npx wrangler secret put <NAME>
-  "name": "ra-momence-klaviyo",
+  "name": "ra-class-attendance",
   "main": "src/index.ts",
   "compatibility_date": "2025-09-01",
   "observability": { "enabled": true },

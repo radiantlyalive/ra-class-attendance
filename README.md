@@ -1,17 +1,42 @@
-# ra-momence-klaviyo-worker
+# ra-class-attendance
 
-Cloudflare Worker that receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events, profile updates and per-class lists.
+Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events, profile updates and per-class lists, so segments and flows can be built from real attendance data.
 
-Status: scaffold only, `DRY_RUN=true`, not deployed.
+Status: scaffold built, typechecks, 18 tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 (closing the open gaps) is in progress, see `PLAN.md`.
 
-- `PLAN.md`: architecture, verified facts, open gaps, decisions for Rafa, phases.
-- `CLAUDE.md`: working rules for any Claude Code session in this repo.
-- `docs/EVENT_MAP.md`: the proposed Klaviyo event names and properties.
+## Where things are
+
+| Path | What it is |
+|---|---|
+| `PLAN.md` | Architecture, verified API facts, open gaps, open conflicts, decisions for Rafa, phases. Start here. |
+| `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
+| `docs/EVENT_MAP.md` | Proposed Klaviyo event names and properties (decision D1, not yet approved). |
+| `src/index.ts` | Worker entry: `/webhooks/momence` route and the cron trigger. |
+| `src/events.ts` | The single place Klaviyo metric names live. |
+| `src/handlers/process.ts` | Turns a verified webhook into Klaviyo calls. |
+| `src/handlers/reconcile.ts` | Cron safety net. Not implemented yet (phase 3). |
+| `src/momence/` | Webhook parsing and verification, API client, response readers (`shape.ts`). |
+| `src/klaviyo/` | Klaviyo client and class-list resolution. |
+| `src/lib/` | Logging (ids only, never emails, names or phones) and text helpers. |
+| `test/` | Vitest unit tests. |
+| `wrangler.jsonc` | Worker config. No secrets in it. |
+| `.dev.vars.example` | Names of the secrets. Copy to `.dev.vars` for local runs. |
+
+## Commands
 
 ```
 npm install
 npm run typecheck
 npm test
+npx wrangler dev                              # local, uses .dev.vars
+npx wrangler deploy --dry-run --outdir dist   # build check only
 ```
 
-Secrets are never committed. See `.dev.vars.example` for the names.
+## Rules in one place
+
+- Do not deploy and do not set `DRY_RUN` to `"false"` without an explicit yes for that step.
+- Secrets live in Cloudflare secrets and a git-ignored `.dev.vars`. Never in code, logs, commits, chat or `wrangler.jsonc`.
+- The Worker never subscribes anyone to marketing.
+- Decisions D1 to D5 in `PLAN.md` belong to Rafa.
+
+Full rules are in `CLAUDE.md`.

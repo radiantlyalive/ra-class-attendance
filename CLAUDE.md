@@ -1,4 +1,4 @@
-# CLAUDE.md: ra-momence-klaviyo-worker
+# CLAUDE.md: ra-class-attendance
 
 Project: Cloudflare Worker that sends Momence API v2 activity to Klaviyo for Radiantly Alive (RA), a yoga studio and teacher training school in Ubud, Bali. Stack: Squarespace 7.1, Klaviyo, Momence (booking), Zapier (not used here), GTM and GA4.
 
