@@ -102,3 +102,23 @@ describe('feedback form', () => {
     expect(res.status).toBe(404);
   });
 });
+
+import { handleTestLink } from '../src/feedback/handler';
+
+describe('test link', () => {
+  const withAdmin = () => ({ ...env(), FEEDBACK_ADMIN_SECRET: 'adm' }) as Env;
+  it('redirects to a working form only with the right key', async () => {
+    const e = withAdmin();
+    expect((await handleTestLink(new Request('https://x/feedback/test-link?key=nope'), e, NOW)).status).toBe(404);
+    const res = await handleTestLink(new Request('https://x/feedback/test-link?key=adm'), e, NOW);
+    expect(res.status).toBe(302);
+    const loc = res.headers.get('location')!;
+    expect(loc.startsWith('https://example.workers.dev/feedback?t=')).toBe(true);
+    const page = await handleFeedback(new Request(loc), e, NOW);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain('TEST class');
+  });
+  it('is off without the admin secret', async () => {
+    expect((await handleTestLink(new Request('https://x/feedback/test-link?key='), env(), NOW)).status).toBe(404);
+  });
+});

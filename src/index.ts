@@ -1,5 +1,5 @@
 import type { Env } from './env';
-import { handleFeedback } from './feedback/handler';
+import { handleFeedback, handleTestLink } from './feedback/handler';
 import { flushPendingFeedback } from './feedback/sheets';
 import { sendPostClassFollowUps } from './handlers/followup';
 import { processWebhook } from './handlers/process';
@@ -17,6 +17,7 @@ export default {
       return Response.json({ ok: true, dryRun: env.DRY_RUN === 'true' });
     }
 
+    if (url.pathname === '/feedback/test-link') return handleTestLink(request, env);
     if (url.pathname === '/feedback') return handleFeedback(request, env);
 
     if (request.method === 'POST' && url.pathname === '/webhooks/momence') {

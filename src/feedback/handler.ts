@@ -4,7 +4,7 @@ import { signFeedbackToken, verifyFeedbackToken } from '../lib/token';
 import { formPage, invalidPage, thanksPage } from './page';
 import { readAnswers } from './questions';
 import { writeOrQueue } from './sheets';
-import { hasSubmitted, loadMeta, saveRecord, type FeedbackMeta } from './store';
+import { hasSubmitted, loadMeta, saveMeta, saveRecord, type FeedbackMeta } from './store';
 
 /** How long a link works after the class ends. */
 export const FEEDBACK_LINK_DAYS = 14;
@@ -61,4 +61,27 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
   }
 
   return new Response('method not allowed', { status: 405 });
+}
+
+function sameText(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a);
+  const y = new TextEncoder().encode(b);
+  let diff = x.length ^ y.length;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
+  return diff === 0;
+}
+
+/**
+ * Test helper: GET /feedback/test-link?key=<FEEDBACK_ADMIN_SECRET> makes a link for a fake booking and redirects to the form.
+ * Off (404) unless FEEDBACK_ADMIN_SECRET is set. Delete that secret after testing. The record is labelled TEST so it is easy to filter out.
+ */
+export async function handleTestLink(request: Request, env: Env, nowMs: number = Date.now()): Promise<Response> {
+  const key = new URL(request.url).searchParams.get('key') ?? '';
+  if (request.method !== 'GET' || !env.FEEDBACK_ADMIN_SECRET || !env.FEEDBACK_SIGNING_SECRET) return new Response('not found', { status: 404 });
+  if (!sameText(key, env.FEEDBACK_ADMIN_SECRET)) return new Response('not found', { status: 404 });
+  const bookingId = 9_000_000_000 + Math.floor(Math.random() * 1_000_000);
+  await saveMeta(env, bookingId, { firstName: 'Test', sessionName: 'TEST class (not a real booking)', classType: 'test', teacherName: 'Test teacher', sessionStart: new Date(nowMs).toISOString(), sessionEnd: null });
+  const url = await buildFeedbackUrl(env, { bookingId, sessionId: 0, memberId: 0 }, nowMs);
+  log('info', 'feedback_test_link', { bookingId });
+  return new Response(null, { status: 302, headers: { location: url!, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
 }

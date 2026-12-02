@@ -22,6 +22,8 @@ export interface Env {
   KLAVIYO_PRIVATE_KEY: string;
   /** Signs the private feedback links. Optional: without it no link is made and the form returns 404. */
   FEEDBACK_SIGNING_SECRET?: string;
+  /** Test only: opens /feedback/test-link. Set while testing, then delete. */
+  FEEDBACK_ADMIN_SECRET?: string;
   /** Google service account key file contents (JSON). Optional: without it feedback stays in KV only. */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   /** Id of the Google Sheet that receives feedback rows (the long id in its URL). */
