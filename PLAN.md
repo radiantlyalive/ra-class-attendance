@@ -1,6 +1,7 @@
 # Plan: ra-class-attendance (Momence API v2 to Klaviyo Worker, Radiantly Alive)
 
 Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
+Deployed: dry run only (`DRY_RUN="true"`) at `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. KV namespace `STATE` created (id is in `wrangler.jsonc`). Secrets are not set yet.
 
 Status (2026-12-02): scaffold built, typechecks, 18 unit tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 is in progress: the OpenAPI schema has been read (see "Schema findings" and "Conflicts found in the schema" below). `src/momence/shape.ts` now has exact types from the schema, and payment events are built (all in dry run, 32 tests pass).
 

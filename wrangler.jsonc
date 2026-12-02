@@ -6,7 +6,7 @@
   "observability": { "enabled": true },
   "kv_namespaces": [
     // Create with: npx wrangler kv namespace create STATE  (then paste the id here)
-    { "binding": "STATE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+    { "binding": "STATE", "id": "9832f49f86d744f0a8a7e5b9dc18e5b8" }
   ],
   "triggers": {
     // Safety net: re-checks recent classes for missed check-ins. See PLAN.md phase 3.
