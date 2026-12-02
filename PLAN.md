@@ -155,6 +155,14 @@ Claude, after the test (dry run only):
 
 Not before the above, and each needing an explicit yes: seed class-list mappings (D2), set `DRY_RUN=false` (phase 2), build the reconcile cron (phase 3).
 
+## Post-class email (draft, 2026-12-02)
+
+- **Template built, no flow yet:** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Not attached to any flow, so it cannot send. Copy needs Rafa's sign-off. The button links to the homepage as a placeholder until Rafa gives the class schedule page URL.
+- **Sender (per the RA flow checklist):** marketing@radiantlyalive.com, label "Radiantly Alive Yoga", reply-to marketing@radiantlyalive.com (the inbox must be monitored, because the copy invites replies). Smart sending off. Re-entry limited to once per day.
+- **Transactional:** the Klaviyo API ignores `transactional: true`. It is requested per email in Klaviyo and reviewed, and promotional content (the schedule button) risks rejection. So the email is built as a normal marketing email and reaches subscribed profiles only.
+- **Timing blocker:** Klaviyo flows cannot wait until `session_end` plus 30 minutes from an event property. Options: (A) the Worker's cron emits a follow-up event 30 to 60 minutes after a session ends, for each checked-in attendee (new metric name needs Rafa's approval under D1, plus a deploy yes); (B) a fixed delay after check-in, which is wrong for classes of different lengths. Recommended: A.
+- **Flow not created yet** because the trigger metric for option A does not exist until the first event is sent. Flows fire only on new events.
+
 ## Test matrix (extend in phase 1)
 
 - Valid and invalid secret, valid and invalid signature, both signature encodings.
