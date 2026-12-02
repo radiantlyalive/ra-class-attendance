@@ -1,4 +1,6 @@
 import type { Env } from '../env';
+import { buildFeedbackUrl } from '../feedback/handler';
+import { saveMeta } from '../feedback/store';
 import { buildFollowUpEvent, FOLLOWUP_DELAY_MINUTES } from '../events';
 import { sendEvent } from '../klaviyo/client';
 import { log } from '../lib/log';
@@ -18,8 +20,8 @@ export interface FollowUpResult {
 }
 
 /**
- * Cron job: for every session that ended 30 minutes to 3 hours ago, send one "Class Follow-up Due" event per
- * checked-in attendee. The post-class email flow triggers on that event, so it arrives 30 to 60 minutes after
+ * Cron job: for every session that ended 60 minutes to 3 hours ago, send one "Class Follow-up Due" event per
+ * checked-in attendee. The post-class email flow triggers on that event, so it arrives 60 to 90 minutes after
  * the class (the cron runs every 30 minutes).
  *
  * Safe to run repeatedly: a KV mark per booking plus the Klaviyo unique_id stop double sends. A booking is
@@ -43,11 +45,24 @@ export async function sendPostClassFollowUps(env: Env, nowMs: number = Date.now(
         if (result.sent >= MAX_EVENTS_PER_RUN) break;
         const key = `followup:${booking.id}`;
         if (await env.STATE.get(key)) continue;
-        const evt = buildFollowUpEvent(session, booking, await paymentExtra(env, session, booking.member.id));
+        const extra = await paymentExtra(env, session, booking.member.id);
+        const feedbackUrl = await buildFeedbackUrl(env, { bookingId: booking.id, sessionId: session.id, memberId: booking.member.id }, end);
+        if (feedbackUrl) extra.feedback_url = feedbackUrl;
+        const evt = buildFollowUpEvent(session, booking, extra);
         if (!evt) {
           result.skipped++;
           log('warn', 'followup_no_email', { sessionId: session.id, bookingId: booking.id });
           continue;
+        }
+        if (feedbackUrl) {
+          await saveMeta(env, booking.id, {
+            firstName: booking.member.firstName?.trim() || null,
+            sessionName: session.name,
+            classType: String(evt.properties?.class_type ?? 'unknown'),
+            teacherName: session.teacherName,
+            sessionStart: session.startsAt,
+            sessionEnd: session.endsAt,
+          });
         }
         const outcome = await sendEvent(env, evt);
         if (outcome === 'sent') {

@@ -147,7 +147,7 @@ export function buildPaymentEvent(wh: ParsedWebhook, pay: PaymentInfo): EventInp
 }
 
 /** Minutes after a session ends that the follow-up becomes due. The post-class flow triggers on this event. */
-export const FOLLOWUP_DELAY_MINUTES = 30;
+export const FOLLOWUP_DELAY_MINUTES = 60;
 
 /**
  * Sent by the cron job (src/handlers/followup.ts) once per checked-in attendee, 30 to 60 minutes after the

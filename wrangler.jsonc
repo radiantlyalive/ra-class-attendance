@@ -25,6 +25,8 @@
     "SIGNATURE_MODE": "log",
     // "true" adds payment_type, payment_method, amount_paid, payment_currency and class_price to session events.
     // Payments are remembered either way. Keep "false" until the payment_shape logs confirm the method mapping.
-    "PAYMENT_PROPS": "false"
+    "PAYMENT_PROPS": "false",
+    // Base URL for private feedback links (/feedback?t=...). Change if a custom domain is added.
+    "FEEDBACK_BASE_URL": "https://ra-class-attendance.muddy-recipe-77c7.workers.dev"
   }
 }

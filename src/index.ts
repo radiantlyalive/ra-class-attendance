@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { handleFeedback } from './feedback/handler';
 import { sendPostClassFollowUps } from './handlers/followup';
 import { processWebhook } from './handlers/process';
 import { reconcileRecentSessions } from './handlers/reconcile';
@@ -14,6 +15,8 @@ export default {
     if (request.method === 'GET' && url.pathname === '/health') {
       return Response.json({ ok: true, dryRun: env.DRY_RUN === 'true' });
     }
+
+    if (url.pathname === '/feedback') return handleFeedback(request, env);
 
     if (request.method === 'POST' && url.pathname === '/webhooks/momence') {
       const raw = await request.text();

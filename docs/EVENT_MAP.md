@@ -25,7 +25,7 @@ Names below are approved by Rafa (decision D1, relayed by Haidar 2026-12-02), in
 
 | Source | Klaviyo metric | Profile | Time used | Unique id |
 |---|---|---|---|---|
-| Cron, every 30 minutes: sessions that ended 30 minutes to 3 hours ago, each checked-in and not cancelled booking | Class Follow-up Due | the booking's member | session end plus 30 minutes | `class-followup-due:<bookingId>` |
+| Cron, every 30 minutes: sessions that ended 60 minutes to 3 hours ago, each checked-in and not cancelled booking | Class Follow-up Due | the booking's member | session end plus 60 minutes | `class-followup-due:<bookingId>` |
 
 Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. It arrives 30 to 60 minutes after the session ends. All session types are included. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`.
 
@@ -62,3 +62,7 @@ On `session-booking-checked-in` where `session_type` is in `CLASS_SESSION_TYPES`
 - Checked in to RA Vinyasa at least once in the last 90 days: `Session Checked In` where `session_name` equals "RA Vinyasa".
 - First-time visitors this month: `Session Checked In` where `session_type` equals "fitness" and the profile has exactly one such event.
 - Booked but did not attend: `Session No Show` at least once in the last 30 days.
+
+## Feedback link on `Class Follow-up Due`
+
+When `FEEDBACK_SIGNING_SECRET` is set, the event also carries `feedback_url`: a private link per booking (`<FEEDBACK_BASE_URL>/feedback?t=<token>`). The token holds booking, session and member ids and an expiry (14 days after the class ends), signed with HMAC-SHA256. It holds no name or email. Without the secret the property is omitted and the form returns 404.

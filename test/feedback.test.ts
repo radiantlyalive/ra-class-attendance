@@ -1,0 +1,104 @@
+import { describe, expect, it } from 'vitest';
+import type { Env } from '../src/env';
+import { buildFeedbackUrl, handleFeedback } from '../src/feedback/handler';
+import { saveMeta } from '../src/feedback/store';
+import { signFeedbackToken, verifyFeedbackToken } from '../src/lib/token';
+
+const NOW = Date.parse('2026-12-02T06:00:00Z');
+
+function env(): Env {
+  const store = new Map<string, string>();
+  return {
+    FEEDBACK_SIGNING_SECRET: 'test-secret',
+    FEEDBACK_BASE_URL: 'https://example.workers.dev/',
+    STATE: {
+      get: async (k: string, type?: string) => (store.has(k) ? (type === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null),
+      put: async (k: string, v: string) => void store.set(k, v),
+    },
+  } as unknown as Env;
+}
+
+const ids = { bookingId: 55, sessionId: 9, memberId: 1055 };
+const tokenOf = (url: string) => new URL(url).searchParams.get('t')!;
+
+async function submit(e: Env, token: string, fields: Record<string, string>) {
+  const body = new URLSearchParams({ t: token, ...fields });
+  return handleFeedback(new Request('https://x/feedback', { method: 'POST', body }), e, NOW);
+}
+
+describe('feedback token', () => {
+  it('round trips and carries ids only', async () => {
+    const t = await signFeedbackToken('s', { b: 1, s: 2, m: 3, x: 4102444800 });
+    expect(await verifyFeedbackToken('s', t, NOW)).toEqual({ b: 1, s: 2, m: 3, x: 4102444800 });
+  });
+  it('rejects a wrong secret, a tampered payload and an expired token', async () => {
+    const t = await signFeedbackToken('s', { b: 1, s: 2, m: 3, x: 4102444800 });
+    expect(await verifyFeedbackToken('other', t, NOW)).toBeNull();
+    const [body, sig] = t.split('.');
+    const forged = Buffer.from(JSON.stringify({ b: 99, s: 2, m: 3, x: 4102444800 })).toString('base64url');
+    expect(await verifyFeedbackToken('s', `${forged}.${sig}`, NOW)).toBeNull();
+    expect(await verifyFeedbackToken('s', `${body}`, NOW)).toBeNull();
+    const old = await signFeedbackToken('s', { b: 1, s: 2, m: 3, x: 1000 });
+    expect(await verifyFeedbackToken('s', old, NOW)).toBeNull();
+  });
+});
+
+describe('buildFeedbackUrl', () => {
+  it('builds a link on the base url, expiring 14 days after the end', async () => {
+    const e = env();
+    const url = await buildFeedbackUrl(e, ids, NOW);
+    expect(url!.startsWith('https://example.workers.dev/feedback?t=')).toBe(true);
+    const p = await verifyFeedbackToken('test-secret', tokenOf(url!), NOW);
+    expect(p).toMatchObject({ b: 55, s: 9, m: 1055, x: NOW / 1000 + 14 * 86400 });
+  });
+  it('returns null without a secret', async () => {
+    expect(await buildFeedbackUrl({ ...env(), FEEDBACK_SIGNING_SECRET: undefined } as Env, ids, NOW)).toBeNull();
+  });
+});
+
+describe('feedback form', () => {
+  it('shows the form with first name and class, and rejects a bad link', async () => {
+    const e = env();
+    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class', teacherName: 'Niko K', sessionStart: 's', sessionEnd: 'e' });
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    const res = await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW);
+    const html = await res.text();
+    expect(res.status).toBe(200);
+    expect(html).toContain('Anna');
+    expect(html).toContain('Class | Hatha');
+    expect(html).not.toContain('—');
+    expect((await handleFeedback(new Request('https://x/feedback?t=bad'), e, NOW)).status).toBe(400);
+  });
+
+  it('stores one record per booking and shows thanks on a repeat', async () => {
+    const e = env();
+    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class', teacherName: 'Niko K', sessionStart: 's', sessionEnd: 'e' });
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    const res = await submit(e, token, { feeling: '5', teacher: '4', teacher_message: 'Lovely', bogus: 'x', studio: '9' });
+    expect(res.status).toBe(200);
+    const rec = JSON.parse((await (e.STATE as any).get('feedback:55'))!);
+    expect(rec).toMatchObject({ bookingId: 55, sessionId: 9, memberId: 1055, firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class' });
+    expect(rec.answers).toEqual({ ratings: { feeling: 5, teacher: 4 }, text: { teacher_message: 'Lovely' } });
+    expect(rec.email).toBeUndefined();
+
+    const again = await submit(e, token, { feeling: '1' });
+    expect(await again.text()).toContain('already');
+    expect(JSON.parse((await (e.STATE as any).get('feedback:55'))!).answers.ratings.feeling).toBe(5);
+  });
+
+  it('refuses an empty submission and escapes text', async () => {
+    const e = env();
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    const res = await submit(e, token, {});
+    expect(res.status).toBe(400);
+    expect(await (e.STATE as any).get('feedback:55')).toBeNull();
+    await saveMeta(e, 55, { firstName: '<b>x</b>', sessionName: 's', classType: 'class', teacherName: null, sessionStart: '', sessionEnd: null });
+    const html = await (await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW)).text();
+    expect(html).not.toContain('<b>x</b>');
+  });
+
+  it('is off without the secret', async () => {
+    const res = await handleFeedback(new Request('https://x/feedback?t=a'), { ...env(), FEEDBACK_SIGNING_SECRET: undefined } as Env, NOW);
+    expect(res.status).toBe(404);
+  });
+});

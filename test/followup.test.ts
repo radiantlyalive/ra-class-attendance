@@ -58,13 +58,13 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('buildFollowUpEvent', () => {
   const s: SessionInfo = { id: 9, name: 'Class | Hatha', type: 'fitness', startsAt: '2026-12-02T03:00:00Z', endsAt: '2026-12-02T04:30:00Z', teacherName: 'Niko K', locationName: 'Radiantly Alive Ubud' };
-  it('builds the event 30 minutes after the end with a stable unique id', () => {
+  it('builds the event 60 minutes after the end with a stable unique id', () => {
     const e = buildFollowUpEvent(s, booking(55))!;
     expect(e.metric).toBe(METRICS.classFollowUpDue);
     expect(e.metric).toBe('Class Follow-up Due');
     expect(e.email).toBe('guest@example.com');
     expect(e.uniqueId).toBe('class-followup-due:55');
-    expect(e.time).toBe('2026-12-02T05:00:00.000Z');
+    expect(e.time).toBe('2026-12-02T05:30:00.000Z');
     expect(e.properties).toMatchObject({ session_type: 'fitness', session_end_local: '2026-12-02T12:30:00+08:00', source: 'momence' });
   });
   it('returns null with no email or no end time', () => {
@@ -74,9 +74,9 @@ describe('buildFollowUpEvent', () => {
 });
 
 describe('sendPostClassFollowUps', () => {
-  it('sends one event per checked-in, not-cancelled booking of a session that ended 45 minutes ago', async () => {
+  it('sends one event per checked-in, not-cancelled booking of a session that ended 75 minutes ago', async () => {
     const { env, klaviyo } = setup({
-      sessions: [session(1, '2026-12-02T05:15:00Z')],
+      sessions: [session(1, '2026-12-02T04:45:00Z')],
       bookings: { 1: [booking(10), booking(11, { checkedIn: false }), booking(12, { cancelledAt: '2026-12-01T10:00:00Z' }), booking(13, {}, '')] },
     });
     const r = await sendPostClassFollowUps(env, NOW);
@@ -86,9 +86,9 @@ describe('sendPostClassFollowUps', () => {
     expect(klaviyo[0].data.attributes.metric.data.attributes.name).toBe('Class Follow-up Due');
   });
 
-  it('ignores sessions that ended less than 30 minutes ago or more than 3 hours ago', async () => {
+  it('ignores sessions that ended less than 60 minutes ago or more than 3 hours ago', async () => {
     const { env, klaviyo } = setup({
-      sessions: [session(2, '2026-12-02T05:45:00Z'), session(3, '2026-12-02T02:00:00Z')],
+      sessions: [session(2, '2026-12-02T05:15:00Z'), session(3, '2026-12-02T02:00:00Z')],
       bookings: { 2: [booking(20)], 3: [booking(30)] },
     });
     const r = await sendPostClassFollowUps(env, NOW);
@@ -97,14 +97,14 @@ describe('sendPostClassFollowUps', () => {
   });
 
   it('does not send the same booking twice on the next run', async () => {
-    const { env, klaviyo } = setup({ sessions: [session(1, '2026-12-02T05:15:00Z')], bookings: { 1: [booking(10)] } });
+    const { env, klaviyo } = setup({ sessions: [session(1, '2026-12-02T04:45:00Z')], bookings: { 1: [booking(10)] } });
     await sendPostClassFollowUps(env, NOW);
     await sendPostClassFollowUps(env, NOW + 30 * 60_000);
     expect(klaviyo).toHaveLength(1);
   });
 
   it('sends nothing and marks nothing in dry run', async () => {
-    const dry = setup({ sessions: [session(1, '2026-12-02T05:15:00Z')], bookings: { 1: [booking(10)] }, dryRun: true });
+    const dry = setup({ sessions: [session(1, '2026-12-02T04:45:00Z')], bookings: { 1: [booking(10)] }, dryRun: true });
     await sendPostClassFollowUps(dry.env, NOW);
     expect(dry.klaviyo).toHaveLength(0);
     expect([...dry.kv.store.keys()].some((k) => k.startsWith('followup:'))).toBe(false);
@@ -112,7 +112,7 @@ describe('sendPostClassFollowUps', () => {
 
   it('one failing session does not block the others', async () => {
     const { env, klaviyo } = setup({
-      sessions: [session(1, '2026-12-02T05:15:00Z'), session(2, '2026-12-02T05:10:00Z')],
+      sessions: [session(1, '2026-12-02T04:45:00Z'), session(2, '2026-12-02T04:40:00Z')],
       bookings: { 1: 'fail', 2: [booking(20)] },
     });
     const r = await sendPostClassFollowUps(env, NOW);
@@ -122,11 +122,27 @@ describe('sendPostClassFollowUps', () => {
 
   it('skips cancelled and draft sessions', async () => {
     const { env, klaviyo } = setup({
-      sessions: [session(1, '2026-12-02T05:15:00Z', { isCancelled: true }), session(2, '2026-12-02T05:15:00Z', { isDraft: true })],
+      sessions: [session(1, '2026-12-02T04:45:00Z', { isCancelled: true }), session(2, '2026-12-02T04:45:00Z', { isDraft: true })],
       bookings: { 1: [booking(10)], 2: [booking(20)] },
     });
     const r = await sendPostClassFollowUps(env, NOW);
     expect(r.sessions).toBe(0);
     expect(klaviyo).toHaveLength(0);
+  });
+});
+
+describe('feedback link on the follow-up event', () => {
+  it('adds feedback_url and saves the form meta when the secret is set, and omits both otherwise', async () => {
+    const s = setup({ sessions: [session(1, '2026-12-02T04:45:00Z')], bookings: { 1: [booking(10)] } });
+    Object.assign(s.env, { FEEDBACK_SIGNING_SECRET: 'sec', FEEDBACK_BASE_URL: 'https://w.example' });
+    await sendPostClassFollowUps(s.env, NOW);
+    const props = s.klaviyo[0].data.attributes.properties;
+    expect(props.feedback_url).toMatch(/^https:\/\/w\.example\/feedback\?t=/);
+    expect(JSON.parse(s.kv.store.get('fbmeta:10')!)).toMatchObject({ firstName: 'Guest', sessionName: 'Class | Test 1' });
+
+    const n = setup({ sessions: [session(1, '2026-12-02T04:45:00Z')], bookings: { 1: [booking(10)] } });
+    await sendPostClassFollowUps(n.env, NOW);
+    expect(n.klaviyo[0].data.attributes.properties.feedback_url).toBeUndefined();
+    expect(n.kv.store.has('fbmeta:10')).toBe(false);
   });
 });

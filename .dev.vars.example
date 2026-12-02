@@ -8,3 +8,5 @@ MOMENCE_PASSWORD=
 # The secret Momence shows once when the outgoing webhook is created
 MOMENCE_WEBHOOK_SECRET=
 KLAVIYO_PRIVATE_KEY=
+# Signs the private feedback links. Any long random string. Optional until the feedback form goes live.
+FEEDBACK_SIGNING_SECRET=
