@@ -10,7 +10,7 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 - **Momence:** OAuth client "Class Attendance" (no redirect URI, password grant). Outgoing webhook to the Worker URL, no event picker so every event is sent. The Anniversary booking clients and webhook belong to `ra-anniversary-booking` and are untouched.
 - **Klaviyo:** private key with Events, Profiles and Lists at Full Access, everything else No Access, no subscription access. Confirmed live: `Session Booked` on a real profile with the designed properties and no test or flow-suppression fields.
 - **Code:** typechecks, 46 tests pass. Exact Momence response types from the OpenAPI schema (`src/momence/shape.ts`), session `type` resolved per C1, payment events per C2, dry-run outcome fix, `signature_diagnostic` logging for G1, and the follow-up job (`src/handlers/followup.ts`).
-- **Not yet seen live:** check-in and payment events (earlier ones ran in dry run), and the first `Class Follow-up Due` run (due about 05:30 UTC).
+- **Seen live:** `Session Booked`, `Session Checked In` (metric exists) and the first `Class Follow-up Due` run (32 events). Payment events have not been seen live yet.
 - **Still open:** G1 (signature scheme does not match the docs), G5 and G8 partly, `reconcile.ts` not implemented, how attendees opt in to marketing (D4), the Klaviyo account time zone shows GMT+7 where Bali is GMT+8.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
@@ -133,7 +133,7 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 
 ### Phase 4: Klaviyo build (separate task, uses the Klaviyo connector)
 - Segments, for example "Checked in to RA Vinyasa, last 90 days" (not built yet).
-- Post-class flow: draft being created after the first `Class Follow-up Due` run, see "Post-class email".
+- Post-class flow: draft `SSy4dx` created, see "Post-class email". Going live needs an explicit yes.
 - Flows triggered on the real metric, per `ra-klaviyo-event-flow-launch` rules. Remember flows only fire on new events.
 
 ## Next steps
@@ -145,10 +145,10 @@ Haidar:
 4. G1: ask Momence support for the exact `x-webhook-signature` scheme, or decide to keep the secret header as the permanent authentication.
 5. D4: decide how attendees opt in to marketing (Klaviyo form is the recommended route).
 6. Ask Rafa to check the Klaviyo account time zone (GMT+7, Bali is GMT+8).
-7. When the draft post-class flow has been read back, give a separate explicit yes to set it live.
+7. Review the draft flow `SSy4dx` in Klaviyo (editor and an Outlook inbox if possible), then give a separate explicit yes to set it live. Flows fire only on new events, so the 32 events from the first run will not be emailed.
 
 Claude:
-1. After the 05:30 UTC cron run: check the follow-up logs and the `Class Follow-up Due` metric, then create the post-class flow as a draft on that real metric and read it back. Never set it live without Haidar's yes.
+1. Done: the draft flow `SSy4dx` exists and was read back. Setting it live (the flow and its email action) needs Haidar's separate explicit yes, and the audience is subscribed profiles only.
 2. Collect real session names and types from the KV session cache over a few days, then update `docs/CLASS_LISTS.md` if lists are wanted later.
 3. G1: act on Momence support's answer, or run one more diagnostic round (needs a deploy yes).
 4. Phase 3 when asked: implement `reconcile.ts` and the backfill (start with Monday 30 Nov, RA Vinyasa). Phase 4 when asked: per-class segments from `Session Checked In`.
@@ -160,7 +160,8 @@ Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`
 - **Decided (Haidar, with Rafa's approval relayed, 2026-12-02):** timing option A (the Worker sends the follow-up event), the copy, event name `Class Follow-up Due`, subject "How do you feel after class?", preview "Reply and tell us. We would like to hear it.", button to https://www.radiantlyalive.com/classes, sender marketing@radiantlyalive.com (label "Radiantly Alive Yoga"), reply-to info@radiantlyalive.com, one email per person per day, all session types.
 - **Template (done):** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Read back with the schedule link in place. Not yet opened in the Klaviyo editor or an Outlook inbox.
 - **Worker job (deployed 05:04 UTC):** `src/handlers/followup.ts`, run by the 30-minute cron. Sends `Class Follow-up Due` for each checked-in, not cancelled booking of a session that ended 30 minutes to 3 hours ago, so the email follows 30 to 60 minutes after class. A KV mark per booking (set only after a real send) plus the Klaviyo unique id stop double sends. The first run sends for classes that ended in the last three hours, and no flow exists yet, so nobody is emailed.
-- **Flow (not created yet):** to be created as a draft on the real `Class Follow-up Due` metric once it exists: email action using `UnFUJZ`, smart sending off, UTM tracking, re-entry once per day. Flows fire only on new events, so nothing is backfilled. A scheduled check runs after the 05:30 UTC cron to do this.
+- **First run (2026-12-02 05:30 UTC):** 3 sessions, 32 `Class Follow-up Due` events sent, 0 skipped, 0 failed. The metric exists in Klaviyo (id `UcvpLm`, API integration). Sampled events have `source` momence, `session_type`, `session_end_local` in Bali time, and no test, note or flow-suppression fields. Nobody was emailed, because no flow was live.
+- **Flow (created as a DRAFT, 2026-12-02):** "RA Post-Class Thank You", id `SSy4dx`, status draft. Read back and confirmed: trigger metric `UcvpLm`, one email action, sender marketing@radiantlyalive.com (label "Radiantly Alive Yoga"), reply-to info@radiantlyalive.com, subject "How do you feel after class?", preview "Reply and tell us. We would like to hear it.", smart sending off, transactional false, UTM tracking (utm_source klaviyo, utm_medium email, utm_campaign class-followup-due), re-entry once per day. Klaviyo cloned the template into the flow as `SfwZAU`; that copy sends, and the library copy `UnFUJZ` is separate, so edit `SfwZAU` (or re-point the action) for later changes. The email action status is draft too.
 - **Go live:** a separate explicit yes from Haidar.
 - **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. That depends on the other system that subscribes people at booking, which Abe has not confirmed.
 
