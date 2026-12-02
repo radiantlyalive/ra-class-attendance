@@ -16,7 +16,7 @@
     "MOMENCE_BASE_URL": "https://api.momence.com/api/v2",
     "KLAVIYO_REVISION": "2025-10-15",
     // Send nothing to Klaviyo while true. Flip to "false" only after Rafa approves go-live.
-    "DRY_RUN": "true",
+    "DRY_RUN": "false",
     // Session types that get per-class lists. fitness = "Class |" sessions, special-event-new = "Community |" sessions (D5, approved by Rafa 2026-12-02).
     "CLASS_SESSION_TYPES": "fitness,special-event-new",
     // "true" creates a Klaviyo list the first time a new class name is seen. Rafa decides.

@@ -4,7 +4,7 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
 ## Status (2026-12-02)
 
-- **Live:** deployed in dry run at `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. `DRY_RUN="true"`, `SIGNATURE_MODE="log"`, `AUTO_CREATE_LISTS="false"`, so nothing reaches Klaviyo.
+- **LIVE since 2026-12-02 04:33 UTC (12:33 Bali): `DRY_RUN="false"`.** Go-live was approved by Haidar with an explicit yes for that action. Worker: `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. Every Momence event is now sent to Klaviyo as an event, and member events create or update profiles. No one is subscribed to marketing. No class list is touched (`AUTO_CREATE_LISTS="false"` and no mappings exist). `SIGNATURE_MODE="log"`.
 - **Cloudflare:** KV namespace `STATE` created (id in `wrangler.jsonc`). All six secrets are saved on the Worker (checked by name only): `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`.
 - **Momence:** OAuth client "Class Attendance" created (no redirect URI, the Worker uses the password grant). Outgoing webhook created for the Worker URL; it has no event picker, so Momence sends every event. The existing Anniversary booking clients and webhook belong to `ra-anniversary-booking`, a separate Worker, and are untouched.
 - **Klaviyo:** private key created with Events, Profiles and Lists at Full Access and everything else at No Access. No subscription access, by design.
@@ -12,7 +12,7 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 - **Real traffic seen (2026-12-02):** real check-ins, bookings, a cancellation, a payment and a member profile update all arrived and were processed in dry run with no errors. A booking of "Community | Monk Meditation and Mantra Chanting" at 12:06 Bali time produced `member-assigned` and `session-booked`. Check-ins of class sessions reached the list step and were skipped because no list is mapped (D2). `Payment Succeeded` was built from a real payment lookup. Session type resolved with no `session_type_unresolved` warnings (C1 works on real data).
 - **Still open:** G1 (signature scheme is wrong, see gaps table), G5 and G8 partly. `reconcile.ts` is not implemented. D1 to D5 are not decided.
 - **Fixed:** profile events (`member-assigned`, `member-address-*`) now report `dry_run` instead of `sent` when `DRY_RUN` is true.
-- **Redeployed 2026-12-02 (dry run):** `CLASS_SESSION_TYPES=fitness,special-event-new` is live, so "Community |" sessions are treated as classes. `DRY_RUN`, `AUTO_CREATE_LISTS` and `SIGNATURE_MODE` unchanged.
+- **Redeployed 2026-12-02 before go-live:** `CLASS_SESSION_TYPES=fitness,special-event-new` is live, so "Community |" sessions are treated as classes. `DRY_RUN`, `AUTO_CREATE_LISTS` and `SIGNATURE_MODE` unchanged.
 - **Diagnostic live:** a redeploy (dry run) added `signature_diagnostic` logging for G1. On a signature mismatch it logs which candidate scheme matched, the signature length and shape, and header names only, never secrets, signatures or bodies. Remove it once G1 is closed. `reconcile.ts` is not implemented. D1 to D5 are not decided.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
@@ -139,9 +139,9 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 ## Next steps
 
 Haidar:
-1. Say yes to a dry-run redeploy so `CLASS_SESSION_TYPES=fitness,special-event-new` goes live.
+1. Watch the first live events: check Klaviyo shows the metrics on the right profiles, and tell Claude about anything odd.
 2. Make one booking or check-in in Momence so the signature diagnostic (G1) gets a delivery.
-3. D2 allowlist: a proposal is in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
+3. D2 allowlist: Claude recommended events plus segments for per-class grouping, with lists only where a list is needed (Rafa to decide). A proposal is in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
 4. D4: confirm what "make it live" means (go-live is `DRY_RUN=false`, a separate yes) and how class attendees opt in to marketing.
 
 Claude, after the test (dry run only):
