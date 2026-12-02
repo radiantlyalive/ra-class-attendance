@@ -94,11 +94,11 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 
 ## Decisions for Rafa (do not make these on his behalf)
 
-- **D1 Event names.** Proposed names are in `docs/EVENT_MAP.md`. Rafa approves before go-live. Names are generic (`Session Checked In`) with a `session_type` property, so classes, courses and retreats are one family and segments filter on type.
+- **D1 Event names. APPROVED by Rafa (relayed by Haidar, 2026-12-02): the names in `docs/EVENT_MAP.md` as proposed, including the three payment names.** Any later rename is a one-line change in `src/events.ts` but changes the Klaviyo metric, so flows must be built on the final names. Original note: proposed names are in `docs/EVENT_MAP.md`. Rafa approves before go-live. Names are generic (`Session Checked In`) with a `session_type` property, so classes, courses and retreats are one family and segments filter on type.
 - **D2 Lists: auto-create or approved allowlist.** Also: class names include the Momence prefix ("Class | Hatha"). **Approved by Rafa (relayed by Haidar, 2026-12-02): list names keep the Momence prefix, for example "Class | Hatha".** No code change needed. Still open: auto-create lists or an approved allowlist (`AUTO_CREATE_LISTS` stays `false`). `AUTO_CREATE_LISTS=false` means a new class name is logged and skipped until someone maps it. `true` creates a list the first time a class name appears, which can spawn lists from one-off or misspelled names.
-- **D3 Momence staff user for the integration.** The API inherits that user's permissions. Recommend a dedicated staff user with the minimum permissions, not a personal admin login.
-- **D4 Marketing consent.** Adding a person to a list does not subscribe them to marketing, and the Worker deliberately never does. Rafa decides how class attendees opt in before any marketing send to a class list.
-- **D5 What counts as attendance.** **Approved by Rafa (relayed by Haidar, 2026-12-02): "Community |" sessions (type `special-event-new`) get class lists too.** `CLASS_SESSION_TYPES` is now `fitness,special-event-new` in `wrangler.jsonc`; live after the next deploy. The question of whether ClassPass and free check-ins count as attendance is still open. Do ClassPass and free check-ins count? The event carries enough to filter either way, but list membership currently follows all check-ins of class sessions.
+- **D3 Momence staff user for the integration. DECIDED by Rafa (relayed by Haidar, 2026-12-02): use the shared marketing account.** This differs from the recommendation below (a dedicated minimum-permission user), so the API inherits whatever permissions that account has. To confirm: `MOMENCE_USERNAME` and `MOMENCE_PASSWORD` in Cloudflare belong to that account (values are not visible to Claude), and its Momence role is no broader than needed. Original note: The API inherits that user's permissions. Recommend a dedicated staff user with the minimum permissions, not a personal admin login.
+- **D4 Marketing consent. APPROVED by Rafa (relayed by Haidar, 2026-12-02: "that's okay"): the Worker never subscribes anyone.** Not yet stated: how class attendees opt in before any marketing send to a class list. Original note: Adding a person to a list does not subscribe them to marketing, and the Worker deliberately never does. Rafa decides how class attendees opt in before any marketing send to a class list.
+- **D5 What counts as attendance. DECIDED by Rafa (relayed by Haidar, 2026-12-02): ClassPass and free check-ins count.** This is what the code already does (every check-in of a class-type session), so no change is needed. Original note: **Approved by Rafa (relayed by Haidar, 2026-12-02): "Community |" sessions (type `special-event-new`) get class lists too.** `CLASS_SESSION_TYPES` is now `fitness,special-event-new` in `wrangler.jsonc`; live after the next deploy. The question of whether ClassPass and free check-ins count as attendance is still open. Do ClassPass and free check-ins count? The event carries enough to filter either way, but list membership currently follows all check-ins of class sessions.
 
 ## Phases
 
@@ -138,9 +138,10 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 ## Next steps
 
 Haidar:
-1. Do a real class check-in in Momence (ideally two different classes) and one payment. Tell Claude the time and the class names.
-2. Ask Rafa for D3 and confirm which staff user is in `MOMENCE_USERNAME`.
-3. Ask Rafa for D1, D2, D4 and D5 (needed before go-live, not before the test).
+1. Say yes to a dry-run redeploy so `CLASS_SESSION_TYPES=fitness,special-event-new` goes live.
+2. Make one booking or check-in in Momence so the signature diagnostic (G1) gets a delivery.
+3. Confirm the Cloudflare secrets `MOMENCE_USERNAME` and `MOMENCE_PASSWORD` are the marketing account (D3).
+4. Get from Rafa: D2 remainder (auto-create lists, or an approved allowlist of class names) and D4 remainder (how class attendees opt in).
 
 Claude, after the test (dry run only):
 1. Read the Worker logs. Close G1 and G2. Capture one real sample of each event type and add tests built from them.
