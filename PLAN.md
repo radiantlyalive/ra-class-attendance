@@ -166,6 +166,15 @@ Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`
 - **Go live:** a separate explicit yes from Haidar.
 - **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. That depends on the other system that subscribes people at booking, which Abe has not confirmed.
 
+## Paid or free on session events (`payment_type`, started 2026-12-02)
+
+- **Ask (Haidar):** a `payment_type` (paid or free) and the amount on session events.
+- **Why it needs work:** Momence's booking message carries no price or payment (`session-booked` has only sessionId, sessionBookingId, payingMemberId, targetMemberId). Price and payment method are only on the separate `payment-transaction-*` message, and its sales items name the session and the member. In real data the payment arrived about 11 seconds before the booking.
+- **Plan:** remember each payment by member and session for a few days, then add `payment_type`, `amount_paid` (not Klaviyo's `value`, which would double-count revenue) and optionally `payment_method` to `Session Booked` and `Session Checked In`. A booking with no payment found is `unknown`, not `free`.
+- **Definitions given by Haidar (2026-12-02), pending Rafa's confirmation:** ClassPass counts as **paid**, with payment method "classpass" (the credit). "Community |" events are **free** events. Open: whether a booking paid with a membership credit counts as paid. Property names and definitions are Rafa's call.
+- **Step 1, discovery logging (built, 49 tests pass, not deployed):** the Worker logs `payment_shape` (transaction id, status, purchase type, payment source, payment methods, session ids, member ids, amount, currency) for each payment, and `booking_seen` (session id, booking id, member ids, session type) for each booking. Ids and enum values only, never email or name. Comparing the two in the Worker logs shows which bookings arrive with no payment message (free, membership credit, ClassPass) and which method values really appear.
+- **Step 2 (after a day or two of logs and Rafa's definitions):** build the lookup and the new properties, with a deploy yes.
+
 ## Test matrix (extend in phase 1)
 
 - Valid and invalid secret, valid and invalid signature, both signature encodings.

@@ -7,7 +7,7 @@ import type { HostSessionBookingDto, SessionInfo } from '../src/momence/shape';
 const NOW = Date.parse('2026-12-02T06:00:00Z');
 
 function fakeKv() {
-  const store = new Map<string, string>([['momence:token', JSON.stringify({ access: 't', refresh: null, expiresAt: NOW + 3_600_000 })]]);
+  const store = new Map<string, string>([['momence:token', JSON.stringify({ access: 't', refresh: null, expiresAt: 4102444800000 /* year 2100, so the real clock never matters */ })]]);
   return {
     store,
     get: async (k: string, type?: string) => (store.has(k) ? (type === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null),

@@ -22,6 +22,11 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
   if (sessionDef) {
     const session = await momence.getSession(Number(p.sessionId));
     const member = await momence.getMember(Number(p[sessionDef.memberField]));
+    if (wh.event === 'session-booked') {
+      // Discovery log for payment_type (PLAN.md): ids and enum values only. Compared with payment_shape lines
+      // to learn which bookings arrive with no payment message (free, membership, ClassPass).
+      log('info', 'booking_seen', { sessionId: session.id, bookingId: p.sessionBookingId, targetMemberId: p.targetMemberId, payingMemberId: p.payingMemberId, sessionType: session.type });
+    }
     const evt = buildSessionEvent(wh, session, member);
     if (!evt) {
       log('warn', 'no_email_for_member', { memberId: member.id, event: wh.event });
@@ -49,6 +54,19 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
   // 3. Payments. The webhook payload is only { id }, so read the transaction for the member and amounts.
   if (PAYMENT_EVENTS[wh.event]) {
     const pay = await momence.getPaymentTransaction(Number(p.id));
+    // Discovery log for payment_type: ids, amounts and enum values only, never email or name.
+    log('info', 'payment_shape', {
+      paymentTransactionId: pay.id,
+      status: pay.status,
+      purchaseType: pay.purchaseType,
+      paymentSource: pay.paymentSource,
+      paymentMethods: pay.paymentMethods,
+      itemTypes: pay.itemTypes,
+      sessionIds: pay.sessionIds,
+      targetMemberIds: pay.targetMemberIds,
+      paidInCurrency: pay.paidInCurrency,
+      currency: pay.currency,
+    });
     const evt = buildPaymentEvent(wh, pay);
     if (!evt) {
       log('warn', 'no_email_for_payer', { paymentTransactionId: pay.id, event: wh.event });

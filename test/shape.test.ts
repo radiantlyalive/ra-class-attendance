@@ -89,7 +89,8 @@ describe('payment transaction reader', () => {
     vatAmountInCurrency: '0.43',
     paymentSource: 'checkout-pages',
     purchaseType: 'membership',
-    sales: [{ id: 1, saleDate: '2021-01-01T00:00:00Z', items: [{ itemType: 'membership', itemName: 'Monthly Membership for Johns', quantity: 1 }] }],
+    transactionItems: [{ paymentMethod: 'stripe', paymentStatus: 'succeeded' }, { paymentMethod: 'classpass', paymentStatus: 'succeeded' }],
+    sales: [{ id: 1, saleDate: '2021-01-01T00:00:00Z', items: [{ itemType: 'session', itemName: 'Class | Hatha', quantity: 1, session: { id: 9 }, targetMember: { id: 5 } }, { itemType: 'membership', itemName: 'Monthly Membership for Johns', quantity: 1 }] }],
     refunds: [],
     createdAt: '2021-01-01T00:00:00Z',
   };
@@ -100,12 +101,28 @@ describe('payment transaction reader', () => {
       email: 'john.doe@example.com',
       status: 'succeeded',
       paidInCurrency: 10.42,
-      itemNames: ['Monthly Membership for Johns'],
-      itemTypes: ['membership'],
+      itemNames: ['Class | Hatha', 'Monthly Membership for Johns'],
+      itemTypes: ['session', 'membership'],
+      paymentMethods: ['stripe', 'classpass'],
+      sessionIds: [9],
+      targetMemberIds: [5],
       refunded: false,
     });
   });
   it('flags a refunded transaction', () => {
     expect(readPaymentTransaction({ ...tx, refunds: [{ id: 1 }] }).refunded).toBe(true);
+  });
+});
+
+describe('payment transaction reader, discovery fields', () => {
+  it('copes with a transaction that has no transaction items or session', () => {
+    const r = readPaymentTransaction({
+      id: 1, payingMember: { id: 5, firstName: 'A', lastName: 'B', email: 'a@b.co', phoneNumber: null }, paymentStatus: 'succeeded', currency: 'IDR',
+      priceExcludingVatInCurrency: '0', paidInCurrency: '0', vatAmountInCurrency: '0', paymentSource: 'pos', purchaseType: 'session',
+      sales: [{ id: 1, saleDate: 't', items: [{ itemType: 'session', itemName: 'x', quantity: 1 }] }], refunds: [], createdAt: 't',
+    });
+    expect(r.paymentMethods).toEqual([]);
+    expect(r.sessionIds).toEqual([]);
+    expect(r.paidInCurrency).toBe(0);
   });
 });

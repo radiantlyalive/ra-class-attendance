@@ -76,6 +76,9 @@ export interface HostSaleItemDto {
   itemType: string;
   itemName: string;
   quantity: number;
+  /** Present when the item is a session booking. */
+  session?: { id: number } | null;
+  targetMember?: { id: number } | null;
 }
 
 /** GET /host/payment-transactions/{id}. Money amounts are decimal strings. */
@@ -90,6 +93,7 @@ export interface HostPaymentTransactionDto {
   paymentSource: string;
   purchaseType: string;
   sales: { id: number; saleDate: string; items: HostSaleItemDto[] }[];
+  transactionItems?: { paymentMethod: string; paymentStatus: string }[];
   refunds: { id: number }[];
   createdAt: string;
 }
@@ -138,6 +142,10 @@ export interface PaymentInfo {
   paymentSource: string;
   itemNames: string[];
   itemTypes: string[];
+  /** Payment methods used, for example stripe, membership, classpass, free. */
+  paymentMethods: string[];
+  sessionIds: number[];
+  targetMemberIds: number[];
   refunded: boolean;
   createdAt: string;
 }
@@ -212,6 +220,9 @@ export function readPaymentTransaction(t: HostPaymentTransactionDto): PaymentInf
     paymentSource: t.paymentSource,
     itemNames: items.map((i) => i.itemName),
     itemTypes: [...new Set(items.map((i) => i.itemType))],
+    paymentMethods: [...new Set((t.transactionItems ?? []).map((i) => i.paymentMethod))],
+    sessionIds: [...new Set(items.map((i) => i.session?.id).filter((x): x is number => typeof x === 'number'))],
+    targetMemberIds: [...new Set(items.map((i) => i.targetMember?.id).filter((x): x is number => typeof x === 'number'))],
     refunded: t.refunds.length > 0,
     createdAt: t.createdAt,
   };
