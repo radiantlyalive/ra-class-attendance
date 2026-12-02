@@ -40,9 +40,9 @@ Seen in real Momence data so far:
 | 14 | Himalayan Kriya | Class \| Himalayan Kriya | class-himalayan-kriya |
 | 15 | Candlelight Yin | Class \| Candlelight Yin | class-candlelight-yin |
 | 16 | Biomagnetism & Sound Healing | unknown prefix | unknown |
-| 17 | Free Open Shala | unknown prefix | unknown |
+| 17 | Free Open Shala | seen in Momence as `Open shala for self practice` (no prefix, type fitness) | open-shala-for-self-practice |
 
-Rows 16 and 17 may not be `Class |` sessions or `fitness` type. If their Momence type is not in `CLASS_SESSION_TYPES` (`fitness`, `special-event-new`), they never reach a list even if allowlisted.
+Row 17 is confirmed as type `fitness` but its Momence name differs from the graphic. Row 16 may not be `Class |` sessions or `fitness` type. If their Momence type is not in `CLASS_SESSION_TYPES` (`fitness`, `special-event-new`), they never reach a list even if allowlisted.
 
 ## Workshops and events (not red)
 
