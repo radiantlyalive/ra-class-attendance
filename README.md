@@ -82,6 +82,7 @@ Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Setti
 | `PLAN.md` | Status, verified API facts, open gaps, decisions, phases, next steps. Start here. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
 | `docs/EVENT_MAP.md` | Klaviyo event names and properties (decision D1, approved by Rafa). |
+| `docs/PAYMENT_TYPE.md` | Proposal for `payment_type`, `payment_method`, `amount_paid` on session events (waiting for Rafa). |
 | `docs/CLASS_LISTS.md` | Class list allowlist proposal (D2), deferred. |
 | `src/index.ts` | Entry: `/webhooks/momence`, `/health`, and the cron trigger. |
 | `src/events.ts` | The single place Klaviyo metric names and event builders live. |
