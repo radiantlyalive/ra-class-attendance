@@ -17,8 +17,8 @@
     "KLAVIYO_REVISION": "2025-10-15",
     // Send nothing to Klaviyo while true. Flip to "false" only after Rafa approves go-live.
     "DRY_RUN": "true",
-    // Session types that count as classes for per-class lists. Verify against real API data.
-    "CLASS_SESSION_TYPES": "fitness",
+    // Session types that get per-class lists. fitness = "Class |" sessions, special-event-new = "Community |" sessions (D5, approved by Rafa 2026-12-02).
+    "CLASS_SESSION_TYPES": "fitness,special-event-new",
     // "true" creates a Klaviyo list the first time a new class name is seen. Rafa decides.
     "AUTO_CREATE_LISTS": "false",
     // "log" accepts a bad signature but logs it. "enforce" rejects. Start on log until the HMAC format is confirmed.
