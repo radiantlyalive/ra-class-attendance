@@ -8,6 +8,7 @@ import {
   readSessionWebhook,
   UNKNOWN_SESSION_TYPE,
   type HostMemberDto,
+  type HostSessionBookingDto,
   type HostPaymentTransactionDto,
   type HostSessionDetailDto,
   type HostSessionDto,
@@ -136,5 +137,29 @@ export class MomenceClient {
 
   async getPaymentTransaction(id: number): Promise<PaymentInfo> {
     return readPaymentTransaction(await this.get(`/host/payment-transactions/${id}`) as HostPaymentTransactionDto);
+  }
+
+  /** Sessions that ended between two instants (not cancelled, not draft). Paged. */
+  async listSessionsEndedBetween(fromIso: string, toIso: string): Promise<SessionInfo[]> {
+    const pageSize = 200;
+    const out: SessionInfo[] = [];
+    for (let page = 0; page < 10; page++) {
+      const res = (await this.get('/host/sessions', { page, pageSize, endAfter: fromIso, endBefore: toIso })) as Paginated<HostSessionDto>;
+      for (const s of res.payload) if (!s.isCancelled && !s.isDraft) out.push(readSessionListItem(s));
+      if ((page + 1) * pageSize >= res.pagination.totalCount) break;
+    }
+    return out;
+  }
+
+  /** Bookings of one session that are checked in and not cancelled. Paged. */
+  async listCheckedInBookings(sessionId: number): Promise<HostSessionBookingDto[]> {
+    const pageSize = 100;
+    const out: HostSessionBookingDto[] = [];
+    for (let page = 0; page < 20; page++) {
+      const res = (await this.get(`/host/sessions/${sessionId}/bookings`, { page, pageSize, includeCancelled: false })) as Paginated<HostSessionBookingDto>;
+      for (const b of res.payload) if (b.checkedIn && b.cancelledAt === null) out.push(b);
+      if ((page + 1) * pageSize >= res.pagination.totalCount) break;
+    }
+    return out;
   }
 }

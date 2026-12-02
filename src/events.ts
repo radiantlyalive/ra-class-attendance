@@ -1,5 +1,5 @@
 import type { EventInput } from './klaviyo/client';
-import type { MemberInfo, PaymentInfo, SessionInfo } from './momence/shape';
+import type { HostSessionBookingDto, MemberInfo, PaymentInfo, SessionInfo } from './momence/shape';
 import type { ParsedWebhook } from './momence/webhook';
 import { toBaliIso } from './lib/text';
 
@@ -22,6 +22,7 @@ export const METRICS = {
   paymentSucceeded: 'Payment Succeeded',
   paymentPending: 'Payment Pending',
   paymentFailed: 'Payment Failed',
+  classFollowUpDue: 'Class Follow-up Due',
 } as const;
 
 export const SESSION_EVENTS: Record<string, { metric: string; memberField: string }> = {
@@ -138,6 +139,42 @@ export function buildPaymentEvent(wh: ParsedWebhook, pay: PaymentInfo): EventInp
       item_names: pay.itemNames,
       item_types: pay.itemTypes,
       refunded: pay.refunded,
+    },
+  };
+}
+
+/** Minutes after a session ends that the follow-up becomes due. The post-class flow triggers on this event. */
+export const FOLLOWUP_DELAY_MINUTES = 30;
+
+/**
+ * Sent by the cron job (src/handlers/followup.ts) once per checked-in attendee, 30 to 60 minutes after the
+ * session ends. Klaviyo flows cannot wait until a date held in an event property, so the Worker sends the
+ * event at the right moment instead.
+ */
+export function buildFollowUpEvent(session: SessionInfo, booking: HostSessionBookingDto): EventInput | null {
+  const email = booking.member.email?.trim().toLowerCase();
+  const end = session.endsAt ? Date.parse(session.endsAt) : NaN;
+  if (!email || !Number.isFinite(end)) return null;
+  return {
+    metric: METRICS.classFollowUpDue,
+    email,
+    firstName: booking.member.firstName,
+    lastName: booking.member.lastName,
+    time: new Date(end + FOLLOWUP_DELAY_MINUTES * 60_000).toISOString(),
+    uniqueId: `class-followup-due:${booking.id}`,
+    properties: {
+      source: 'momence',
+      momence_member_id: booking.member.id,
+      session_id: session.id,
+      session_booking_id: booking.id,
+      session_name: session.name,
+      session_type: session.type,
+      session_start: session.startsAt,
+      session_start_local: session.startsAt ? toBaliIso(session.startsAt) : null,
+      session_end: session.endsAt,
+      session_end_local: session.endsAt ? toBaliIso(session.endsAt) : null,
+      teacher_name: session.teacherName,
+      location_name: session.locationName,
     },
   };
 }

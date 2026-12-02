@@ -9,7 +9,7 @@
     { "binding": "STATE", "id": "9832f49f86d744f0a8a7e5b9dc18e5b8" }
   ],
   "triggers": {
-    // Safety net: re-checks recent classes for missed check-ins. See PLAN.md phase 3.
+    // Every 30 minutes: sends the post-class follow-up events (src/handlers/followup.ts) and the check-in safety net (PLAN.md phase 3, not built).
     "crons": ["*/30 * * * *"]
   },
   "vars": {

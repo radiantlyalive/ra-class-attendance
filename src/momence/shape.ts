@@ -40,6 +40,7 @@ export interface HostSessionDto {
   endsAt: string;
   teacher: TeacherDto | null;
   isCancelled: boolean;
+  isDraft: boolean;
   inPersonLocation: LocationDto | null;
 }
 

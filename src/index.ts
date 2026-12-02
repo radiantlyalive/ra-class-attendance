@@ -1,4 +1,5 @@
 import type { Env } from './env';
+import { sendPostClassFollowUps } from './handlers/followup';
 import { processWebhook } from './handlers/process';
 import { reconcileRecentSessions } from './handlers/reconcile';
 import { log } from './lib/log';
@@ -43,5 +44,8 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(reconcileRecentSessions(env));
+    ctx.waitUntil(
+      sendPostClassFollowUps(env).catch((e) => log('error', 'followup_failed', { error: e instanceof Error ? e.message : 'unknown' })),
+    );
   },
 } satisfies ExportedHandler<Env>;

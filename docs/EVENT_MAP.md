@@ -21,6 +21,14 @@ Names below are proposals (decision D1). They live in `src/events.ts` and can be
 | `payment-transaction-pending` | Payment Pending | payingMember | transaction createdAt | `payment-transaction-pending:<transactionId>` |
 | `payment-transaction-failed` | Payment Failed | payingMember | transaction createdAt | `payment-transaction-failed:<transactionId>` |
 
+## Post-class follow-up event (sent by the cron job, not by a webhook)
+
+| Source | Klaviyo metric | Profile | Time used | Unique id |
+|---|---|---|---|---|
+| Cron, every 30 minutes: sessions that ended 30 minutes to 3 hours ago, each checked-in and not cancelled booking | Class Follow-up Due | the booking's member | session end plus 30 minutes | `class-followup-due:<bookingId>` |
+
+Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. It arrives 30 to 60 minutes after the session ends. All session types are included. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`.
+
 ## Session event properties
 
 `source` (always "momence"), `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `session_start` (UTC), `session_start_local` (Bali time), `session_end`, `teacher_name`, `location_name`, `booked_by_someone_else`, `is_late_cancellation`, `cancelled_at`, `checked_in_at`.

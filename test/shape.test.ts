@@ -32,6 +32,7 @@ const listItem: HostSessionDto = {
   endsAt: '2021-08-01T11:00:00Z',
   teacher: { id: 1, firstName: 'John', lastName: 'Doe' },
   isCancelled: false,
+  isDraft: false,
   inPersonLocation: { id: 1, name: 'Main Studio' },
 };
 

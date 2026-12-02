@@ -155,13 +155,13 @@ Claude, after the test (dry run only):
 
 Not before the above, and each needing an explicit yes: seed class-list mappings (D2), set `DRY_RUN=false` (phase 2), build the reconcile cron (phase 3).
 
-## Post-class email (draft, 2026-12-02)
+## Post-class email (2026-12-02)
 
-- **Template built, no flow yet:** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Not attached to any flow, so it cannot send. Copy needs Rafa's sign-off. The button links to the homepage as a placeholder until Rafa gives the class schedule page URL.
-- **Sender (per the RA flow checklist):** marketing@radiantlyalive.com, label "Radiantly Alive Yoga", reply-to marketing@radiantlyalive.com (the inbox must be monitored, because the copy invites replies). Smart sending off. Re-entry limited to once per day.
-- **Transactional:** the Klaviyo API ignores `transactional: true`. It is requested per email in Klaviyo and reviewed, and promotional content (the schedule button) risks rejection. So the email is built as a normal marketing email and reaches subscribed profiles only.
-- **Timing blocker:** Klaviyo flows cannot wait until `session_end` plus 30 minutes from an event property. Options: (A) the Worker's cron emits a follow-up event 30 to 60 minutes after a session ends, for each checked-in attendee (new metric name needs Rafa's approval under D1, plus a deploy yes); (B) a fixed delay after check-in, which is wrong for classes of different lengths. Recommended: A.
-- **Flow not created yet** because the trigger metric for option A does not exist until the first event is sent. Flows fire only on new events.
+- **Decided (Haidar, 2026-12-02):** timing option A (the Worker sends the follow-up event), copy approved, event name `Class Follow-up Due`, button links to https://www.radiantlyalive.com/classes, sender marketing@radiantlyalive.com, reply-to info@radiantlyalive.com, one email per person per day, all session types. The event name is a D1 item: confirm Rafa has approved it before the first deploy, because renaming a metric later splits its history.
+- **Template:** Klaviyo library template "RA Post-Class Thank You (draft)", id `UnFUJZ`, drag-and-drop in the RA layout. Read back with the schedule link in place. Not attached to any flow yet.
+- **Worker job built, not deployed:** `src/handlers/followup.ts`, run by the existing 30-minute cron. 46 tests pass. It sends `Class Follow-up Due` for each checked-in, not cancelled booking of a session that ended 30 minutes to 3 hours ago. It marks each booking in KV only after a real send, so dry run never marks, and the Klaviyo unique id stops double sends.
+- **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. It depends on the other system that subscribes people at booking (Abe has not confirmed it).
+- **Next:** deploy (explicit yes), wait for the first `Class Follow-up Due` event so the metric exists, create the flow as a draft on that real metric (trigger the metric, re-entry once per day, smart sending off, sender and reply-to as above), then go live with a separate explicit yes. Flows fire only on new events.
 
 ## Test matrix (extend in phase 1)
 

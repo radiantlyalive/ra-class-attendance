@@ -4,7 +4,7 @@ import { buildEventBody } from '../src/klaviyo/client';
 import { slugify, toBaliIso, csvSet } from '../src/lib/text';
 import { readMember, readSessionListItem } from '../src/momence/shape';
 
-const session = readSessionListItem({ id: 9, name: 'RA Vinyasa', type: 'fitness', startsAt: '2026-11-30T08:00:00.000Z', endsAt: '2026-11-30T09:30:00.000Z', teacher: { id: 1, firstName: 'Niko', lastName: 'Kisic' }, isCancelled: false, inPersonLocation: { id: 1, name: 'Radiantly Alive Ubud' } });
+const session = readSessionListItem({ id: 9, name: 'RA Vinyasa', type: 'fitness', startsAt: '2026-11-30T08:00:00.000Z', endsAt: '2026-11-30T09:30:00.000Z', teacher: { id: 1, firstName: 'Niko', lastName: 'Kisic' }, isCancelled: false, isDraft: false, inPersonLocation: { id: 1, name: 'Radiantly Alive Ubud' } });
 const member = readMember({ id: 3, email: 'Test@Example.com', firstName: 'Test', lastName: 'Person', phoneNumber: null });
 
 describe('text helpers', () => {
