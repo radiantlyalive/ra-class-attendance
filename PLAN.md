@@ -11,7 +11,8 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 - **Code:** typechecks, 32 tests pass. `src/momence/shape.ts` has exact types from the OpenAPI schema, session `type` is resolved per C1, and payment events are built per C2.
 - **Real traffic seen (2026-12-02):** real check-ins, bookings, a cancellation, a payment and a member profile update all arrived and were processed in dry run with no errors. A booking of "Community | Monk Meditation and Mantra Chanting" at 12:06 Bali time produced `member-assigned` and `session-booked`. Check-ins of class sessions reached the list step and were skipped because no list is mapped (D2). `Payment Succeeded` was built from a real payment lookup. Session type resolved with no `session_type_unresolved` warnings (C1 works on real data).
 - **Still open:** G1 (signature scheme is wrong, see gaps table), G5 and G8 partly. `reconcile.ts` is not implemented. D1 to D5 are not decided.
-- **Small known issue:** `member-assigned` logs `outcome: sent` in dry run even though nothing was sent (cosmetic). `reconcile.ts` is not implemented. D1 to D5 are not decided.
+- **Fixed:** profile events (`member-assigned`, `member-address-*`) now report `dry_run` instead of `sent` when `DRY_RUN` is true.
+- **Diagnostic live:** a redeploy (dry run) added `signature_diagnostic` logging for G1. On a signature mismatch it logs which candidate scheme matched, the signature length and shape, and header names only, never secrets, signatures or bodies. Remove it once G1 is closed. `reconcile.ts` is not implemented. D1 to D5 are not decided.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -94,10 +95,10 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 ## Decisions for Rafa (do not make these on his behalf)
 
 - **D1 Event names.** Proposed names are in `docs/EVENT_MAP.md`. Rafa approves before go-live. Names are generic (`Session Checked In`) with a `session_type` property, so classes, courses and retreats are one family and segments filter on type.
-- **D2 Lists: auto-create or approved allowlist.** `AUTO_CREATE_LISTS=false` means a new class name is logged and skipped until someone maps it. `true` creates a list the first time a class name appears, which can spawn lists from one-off or misspelled names.
+- **D2 Lists: auto-create or approved allowlist.** Also: class names include the Momence prefix ("Class | Hatha"). Haidar is fine keeping the prefix in list names (2026-12-02), pending Rafa's approval. Not yet approved by Rafa. `AUTO_CREATE_LISTS=false` means a new class name is logged and skipped until someone maps it. `true` creates a list the first time a class name appears, which can spawn lists from one-off or misspelled names.
 - **D3 Momence staff user for the integration.** The API inherits that user's permissions. Recommend a dedicated staff user with the minimum permissions, not a personal admin login.
 - **D4 Marketing consent.** Adding a person to a list does not subscribe them to marketing, and the Worker deliberately never does. Rafa decides how class attendees opt in before any marketing send to a class list.
-- **D5 What counts as attendance.** Do ClassPass and free check-ins count? The event carries enough to filter either way, but list membership currently follows all check-ins of class sessions.
+- **D5 What counts as attendance.** Haidar answered yes (2026-12-02) to giving "Community |" sessions (type `special-event-new`) class lists too. That would mean adding `special-event-new` to `CLASS_SESSION_TYPES`. Pending Rafa's approval, so the config is NOT changed yet. Do ClassPass and free check-ins count? The event carries enough to filter either way, but list membership currently follows all check-ins of class sessions.
 
 ## Phases
 

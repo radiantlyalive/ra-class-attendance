@@ -1,4 +1,4 @@
-import type { Env } from '../env';
+import { isTrue, type Env } from '../env';
 import { buildMembershipEvent, buildPaymentEvent, buildSessionEvent, MEMBERSHIP_EVENTS, PAYMENT_EVENTS, SESSION_EVENTS, METRICS } from '../events';
 import { sendEvent, upsertProfile } from '../klaviyo/client';
 import { addToClassList } from '../klaviyo/lists';
@@ -61,7 +61,7 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
   if (wh.event === 'member-assigned' || wh.event === 'member-updated') {
     if (!p.email) return 'skipped';
     await upsertProfile(env, { email: String(p.email).toLowerCase(), firstName: p.firstName, lastName: p.lastName });
-    return 'sent';
+    return isTrue(env.DRY_RUN) ? 'dry_run' : 'sent';
   }
   if (wh.event === 'member-address-created' || wh.event === 'member-address-updated') {
     const member = await momence.getMember(Number(p.memberId));
@@ -70,7 +70,7 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
       email: member.email,
       location: { address1: p.address, city: p.city, zip: p.zipcode, country: p.country },
     });
-    return 'sent';
+    return isTrue(env.DRY_RUN) ? 'dry_run' : 'sent';
   }
 
   // 5. Keep the session cache warm so check-ins need fewer API calls.

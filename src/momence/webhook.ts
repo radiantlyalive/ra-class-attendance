@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { diagnoseSignature } from './signature-diagnostic';
 
 export interface ParsedWebhook {
   event: string; // normalised, e.g. "session-booking-checked-in"
@@ -67,6 +68,7 @@ export async function parseWebhook(env: Env, rawBody: string, headers: Headers):
     if (!good) {
       if ((env.SIGNATURE_MODE ?? 'log') === 'enforce') return { ok: false, status: 401, reason: 'bad_signature' };
       console.warn(JSON.stringify({ level: 'warn', msg: 'signature_mismatch_logged_only' }));
+      await logSignatureDiagnostic(env, rawBody, outer.payload, sig, headers);
     }
   } else if ((env.SIGNATURE_MODE ?? 'log') === 'enforce') {
     return { ok: false, status: 401, reason: 'missing_signature' };
@@ -90,4 +92,22 @@ export async function parseWebhook(env: Env, rawBody: string, headers: Headers):
       requestId: headers.get('x-webhook-reqeuest-id') ?? headers.get('x-webhook-request-id'),
     },
   };
+}
+
+/** G1 diagnostic: logs which candidate scheme matched, never secrets, signatures, bodies or header values. */
+async function logSignatureDiagnostic(env: Env, rawBody: string, innerPayload: string, sig: string, headers: Headers): Promise<void> {
+  try {
+    let timestamp: string | null = headers.get('x-webhook-timestamp');
+    try {
+      const t = JSON.parse(innerPayload)?.timestamp;
+      if (!timestamp && t !== undefined) timestamp = String(t);
+    } catch {
+      /* inner payload is validated later */
+    }
+    const headerNames = [...headers.keys()].filter((n) => n.startsWith('x-webhook') || n === 'content-type');
+    const r = await diagnoseSignature({ secret: env.MOMENCE_WEBHOOK_SECRET, signatureHeader: sig, rawBody, innerPayload, timestamp, headerNames });
+    console.warn(JSON.stringify({ level: 'warn', msg: 'signature_diagnostic', ...r }));
+  } catch {
+    console.warn(JSON.stringify({ level: 'warn', msg: 'signature_diagnostic_failed' }));
+  }
 }
