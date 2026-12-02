@@ -10,7 +10,8 @@ Status: deployed in dry run (`DRY_RUN="true"`, nothing reaches Klaviyo). Typeche
 |---|---|
 | `PLAN.md` | Architecture, verified API facts, open gaps, schema conflicts and how they were decided, decisions for Rafa, phases. Start here. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
-| `docs/EVENT_MAP.md` | Proposed Klaviyo event names and properties (decision D1, not yet approved). |
+| `docs/EVENT_MAP.md` | Klaviyo event names and properties (D1, approved by Rafa). |
+| `docs/CLASS_LISTS.md` | Proposed class list allowlist (D2), waiting for Rafa's sign-off. |
 | `src/index.ts` | Worker entry: `/webhooks/momence` route and the cron trigger. |
 | `src/events.ts` | The single place Klaviyo metric names live. |
 | `src/handlers/process.ts` | Turns a verified webhook into Klaviyo calls. |

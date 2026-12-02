@@ -141,7 +141,7 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 Haidar:
 1. Say yes to a dry-run redeploy so `CLASS_SESSION_TYPES=fitness,special-event-new` goes live.
 2. Make one booking or check-in in Momence so the signature diagnostic (G1) gets a delivery.
-3. Give Claude the approved class names and the Klaviyo list id for each (D2), so mappings can be seeded.
+3. D2 allowlist: a proposal is in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
 4. D4: confirm what "make it live" means (go-live is `DRY_RUN=false`, a separate yes) and how class attendees opt in to marketing.
 
 Claude, after the test (dry run only):
