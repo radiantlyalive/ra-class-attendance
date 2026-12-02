@@ -1,0 +1,27 @@
+{
+  // No secrets in this file. Secrets are set with: npx wrangler secret put <NAME>
+  "name": "ra-momence-klaviyo",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": { "enabled": true },
+  "kv_namespaces": [
+    // Create with: npx wrangler kv namespace create STATE  (then paste the id here)
+    { "binding": "STATE", "id": "REPLACE_WITH_KV_NAMESPACE_ID" }
+  ],
+  "triggers": {
+    // Safety net: re-checks recent classes for missed check-ins. See PLAN.md phase 3.
+    "crons": ["*/30 * * * *"]
+  },
+  "vars": {
+    "MOMENCE_BASE_URL": "https://api.momence.com/api/v2",
+    "KLAVIYO_REVISION": "2025-10-15",
+    // Send nothing to Klaviyo while true. Flip to "false" only after Rafa approves go-live.
+    "DRY_RUN": "true",
+    // Session types that count as classes for per-class lists. Verify against real API data.
+    "CLASS_SESSION_TYPES": "fitness",
+    // "true" creates a Klaviyo list the first time a new class name is seen. Rafa decides.
+    "AUTO_CREATE_LISTS": "false",
+    // "log" accepts a bad signature but logs it. "enforce" rejects. Start on log until the HMAC format is confirmed.
+    "SIGNATURE_MODE": "log"
+  }
+}

@@ -1,0 +1,113 @@
+# Plan: Momence API v2 to Klaviyo Worker (Radiantly Alive)
+
+Status: scaffold built, typechecks, 18 unit tests pass, bundle compiles. Nothing is deployed. `DRY_RUN` is `"true"`.
+
+Read `CLAUDE.md` first for working rules.
+
+## Goal
+
+1. Every customer activity Momence can report becomes a Klaviyo event on the right profile.
+2. Anyone checked in to a class (session type "class") is added to a Klaviyo list for that class name. Same class name, same list.
+3. Klaviyo segments and flows can then be built from real data with no CSV exports and no Zapier.
+
+## Architecture
+
+```
+Momence (outgoing webhook, POST)
+   -> Worker  /webhooks/momence
+        verify x-webhook-secret (+ signature)  -> de-dupe on request id (KV)
+        enrich from Momence API v2 (session, member)
+        -> Klaviyo: POST /api/events          (every activity)
+        -> Klaviyo: profile-import + add to class list   (check-ins of class sessions only)
+Cron (every 30 min) -> reconcile recent sessions   (safety net, phase 3, not built)
+KV "STATE": OAuth token, session cache, class-name to list-id map, seen request ids
+```
+
+Why webhooks plus a safety net: webhooks are fast but Momence documents no retry policy, so one lost delivery is one lost check-in. The cron pass makes the system self-healing. Klaviyo `unique_id` (`<event>:<bookingId>`) makes replays harmless.
+
+The webhook payloads carry ids only (for example `sessionId`, `sessionBookingId`, `memberId`), so the Worker calls the API for session name and member email.
+
+## Verified API facts (official docs, read 2026-12-02)
+
+Sources:
+- https://api.docs.momence.com/reference/outoging-webhooks
+- https://api.docs.momence.com/docs/getting-started
+- https://api.docs.momence.com/docs/authorization
+- https://api.docs.momence.com/reference/webhooks-reference
+- https://api.docs.momence.com/reference/apiv2hostsessionscontroller_getsessions
+- OpenAPI schema: https://static.momence.com/schema/api-v2-schema.yaml
+
+Facts:
+- Base URL: `https://api.momence.com/api/v2` (taken from the endpoint listing; confirm).
+- Token: `POST /auth/token`. Grants: `password` (staff accounts, for automation), `authorization_code`, `refresh_token`. OAuth client credentials go as HTTP Basic auth or in the body. Access token lasts "a few hours". The API acts with the permissions of the staff user.
+- Webhooks: created in the Momence dashboard (Webhooks Configuration). Experimental, not on by default: ask Momence support to enable if missing. The secret is shown once.
+- Webhook request: `POST` with body `{"payload": "<JSON string>"}`; inner JSON is `{timestamp, event, payload}`. Headers: `x-webhook-secret`, `x-webhook-signature` (HMAC-SHA256), and a request id header spelled `x-webhook-reqeuest-id` (sic) that repeats on retries.
+- 22 events: `session-booked`, `session-booking-cancelled`, `session-booking-checked-in`, `session-booking-no-show` (about 2 hours after the class ends), `member-assigned`, `member-updated`, `member-address-created/updated/deleted`, `session-created`, `session-updated`, seven `bought-membership-*` events, three `payment-transaction-*` events, `host-report-run-completed`.
+- Session `type` enum: `private, special-event, special-event-new, retreat, fitness, course, course-class, semester, recital`.
+- Endpoints used: `GET /host/sessions`, `GET /host/sessions/{id}`, `GET /host/sessions/{id}/bookings`, `GET /host/members/{id}`, `POST /host/members/list`, `POST /host/session-bookings/{id}/check-in`.
+- Lists are paged with 0-based `page` and `pageSize` (sessions up to 200, bookings up to 100).
+- A third-party article (usecarly.com) claims Momence has no webhooks. The official docs contradict it. Trust the official docs.
+
+## Open gaps (not stated in the docs; verify before relying on them)
+
+| # | Gap | How to close it |
+|---|-----|-----------------|
+| G1 | Signature details: HMAC key, encoding, exact signed bytes. The code assumes HMAC-SHA256 of the inner payload string keyed with the webhook secret, hex or base64. | Capture one real webhook (phase 1) and test. Then set `SIGNATURE_MODE` to `enforce`. |
+| G2 | Event name format: docs show both `session.booked` and `session-booked`. | The code accepts both. Confirm from a real delivery. |
+| G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | Read the OpenAPI schema above and replace the guesses with exact types. |
+| G4 | How a booking shows "checked in". Needed by the cron reconcile. | OpenAPI schema or a real response. |
+| G5 | Is session type `fitness` what Momence calls a "Class"? | `GET /host/sessions?types=fitness` and compare with "Class \| RA Vinyasa" on the dashboard. |
+| G6 | Does `session.name` include the "Class \|" prefix? Affects the list name and the class-name key. | Same call as G5. |
+| G7 | No member lookup by email found, and no payment-transaction lookup. The three `payment-transaction-*` events carry only `{id}`, so they are not handled yet. | OpenAPI schema. Until found, payments are not pushed as events. |
+| G8 | Webhook retry policy, timeout, expected response code. Rate limits (docs only mention report limits). | Ask Momence support or observe. |
+| G9 | Klaviyo API revision. `2025-10-15` is set; a newer one may exist. | Check Klaviyo API docs and update `KLAVIYO_REVISION`. |
+
+## Decisions for Rafa (do not make these on his behalf)
+
+- **D1 Event names.** Proposed names are in `docs/EVENT_MAP.md`. Rafa approves before go-live. Names are generic (`Session Checked In`) with a `session_type` property, so classes, courses and retreats are one family and segments filter on type.
+- **D2 Lists: auto-create or approved allowlist.** `AUTO_CREATE_LISTS=false` means a new class name is logged and skipped until someone maps it. `true` creates a list the first time a class name appears, which can spawn lists from one-off or misspelled names.
+- **D3 Momence staff user for the integration.** The API inherits that user's permissions. Recommend a dedicated staff user with the minimum permissions, not a personal admin login.
+- **D4 Marketing consent.** Adding a person to a list does not subscribe them to marketing, and the Worker deliberately never does. Rafa decides how class attendees opt in before any marketing send to a class list.
+- **D5 What counts as attendance.** Do ClassPass and free check-ins count? The event carries enough to filter either way, but list membership currently follows all check-ins of class sessions.
+
+## Phases
+
+Rule for every phase: write one thing, read it back, then continue. No deploy and no `DRY_RUN=false` without an explicit yes from Haidar or Rafa for that specific step.
+
+### Phase 0: repo and accounts (Haidar)
+- Create the GitHub repo, push this folder.
+- `npx wrangler kv namespace create STATE`, paste the id into `wrangler.jsonc`.
+- In Momence: create an OAuth client (Public API), a dedicated staff user (D3), and ask support to enable webhooks if missing.
+- Set secrets with `npx wrangler secret put` (names in `.dev.vars.example`). Never paste secrets into chat or code.
+
+### Phase 1: close the gaps in dry run
+1. Deploy once with `DRY_RUN=true` (needs an explicit yes). Point a Momence outgoing webhook at `https://<worker>/webhooks/momence`.
+2. Capture real deliveries from the Worker logs. Close G1, G2.
+3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples.
+4. Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
+5. Check a check-in end to end in the logs: event body, list resolution, no errors.
+
+### Phase 2: Klaviyo go-live
+1. Rafa signs off D1, D2, D4.
+2. Seed class-list mappings for existing lists (key `classlist:<slug>` in KV) or flip `AUTO_CREATE_LISTS` per D2.
+3. With an explicit yes, set `DRY_RUN=false`. Check Klaviyo: metric appears, event on the profile, profile on the class list.
+4. Save and publish are separate confirmations.
+
+### Phase 3: safety net and backfill
+1. Implement `src/handlers/reconcile.ts` (design is in the file header).
+2. Backfill history: iterate past sessions and bookings through the same `processWebhook` path using synthetic webhooks, in date order, rate-limited. Start with Monday 30 Nov 2026 (RA Vinyasa, 15 signups, 15 checked in) as the first test.
+3. Optional: Cloudflare Queues for retries if the paid plan is available. Not needed for v1.
+
+### Phase 4: Klaviyo build (separate task, uses the Klaviyo connector)
+- Segments, for example "Checked in to RA Vinyasa, last 90 days".
+- Flows triggered on the real metric, per `ra-klaviyo-event-flow-launch` rules. Remember flows only fire on new events.
+
+## Test matrix (extend in phase 1)
+
+- Valid and invalid secret, valid and invalid signature, both signature encodings.
+- Duplicate request id returns 200 without re-sending.
+- Check-in of a class session: event sent, profile upserted, added to list.
+- Check-in of a non-class session (retreat, course): event sent, no list.
+- Member with no email: skipped and logged without the member's details.
+- Klaviyo 429 and 5xx: retried, then 500 returned so Momence retries.
+- Momence 401: token refreshed once.

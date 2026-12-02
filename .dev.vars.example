@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local runs. .dev.vars is git-ignored. Never commit real values.
+# Production: set each with `npx wrangler secret put NAME`.
+MOMENCE_CLIENT_ID=
+MOMENCE_CLIENT_SECRET=
+# Dedicated Momence staff user for the integration (see PLAN.md, decision D3)
+MOMENCE_USERNAME=
+MOMENCE_PASSWORD=
+# The secret Momence shows once when the outgoing webhook is created
+MOMENCE_WEBHOOK_SECRET=
+KLAVIYO_PRIVATE_KEY=
