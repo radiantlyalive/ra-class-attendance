@@ -1,28 +1,72 @@
 # ra-class-attendance
 
-Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events, profile updates and per-class lists, so segments and flows can be built from real attendance data.
+Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-02): LIVE (`DRY_RUN="false"`). Momence activity is sent to Klaviyo as events, and a cron job sends a `Class Follow-up Due` event 30 to 60 minutes after each class for the post-class email. No one is subscribed to marketing by this Worker. Typechecks, 46 tests pass. Current status and next steps are in `PLAN.md`.
+Status (2026-12-02): LIVE (`DRY_RUN="false"`). Typechecks, 46 tests pass. Current status, open gaps, decisions and next steps are in `PLAN.md`.
+
+## How it works
+
+```
+Momence outgoing webhook  ->  Worker /webhooks/momence
+   verify x-webhook-secret, ignore repeats (KV), look up session and member in the Momence API
+   -> Klaviyo: event on the person's profile (and a profile create or update)
+
+Cron, every 30 minutes    ->  Worker followup job
+   sessions that ended 30 minutes to 3 hours ago, each checked-in booking
+   -> Klaviyo: "Class Follow-up Due" event (the post-class email flow triggers on it)
+```
+
+Webhooks carry ids only, so the Worker calls the Momence API for the class name, type and the person's email. If anything fails it returns 500 and Momence retries. Klaviyo `unique_id` values (`<event>:<bookingId>`) make retries harmless.
+
+## What is sent to Klaviyo
+
+Full names and properties are in `docs/EVENT_MAP.md`.
+
+| Source | Klaviyo metrics |
+|---|---|
+| Booking webhooks | Session Booked, Session Booking Cancelled, Session Checked In, Session No Show |
+| Membership webhooks (7) | Membership Activated, Frozen, Unfrozen, Renewal Failed, and so on |
+| Payment webhooks (3) | Payment Succeeded, Payment Pending, Payment Failed (with amount and currency) |
+| Member webhooks | Profile create or update only, no event |
+| Cron job | Class Follow-up Due |
+
+## What it never does
+
+- It never subscribes anyone to marketing. Adding a profile or sending an event is not consent.
+- It never creates or changes Klaviyo lists, flows or campaigns. Class lists are deferred (events plus segments are enough for now).
+- It never logs emails, names or phone numbers. Logs hold ids only.
+
+## Configuration
+
+Plain settings live in `wrangler.jsonc`. No secrets are in that file.
+
+| Setting | Value now | Meaning |
+|---|---|---|
+| `DRY_RUN` | `"false"` | `"true"` sends nothing to Klaviyo. Changing it needs an explicit yes. |
+| `CLASS_SESSION_TYPES` | `fitness,special-event-new` | Session types treated as classes. |
+| `AUTO_CREATE_LISTS` | `"false"` | The Worker never creates lists. |
+| `SIGNATURE_MODE` | `"log"` | A signature mismatch is logged but accepted. The secret header already authenticates requests. See gap G1 in `PLAN.md`. |
+| `KLAVIYO_REVISION`, `MOMENCE_BASE_URL` | see file | API versions and base URL. |
+
+Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Settings, Variables and Secrets). Their names are in `.dev.vars.example`: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`. Never put a secret in code, logs, commits or chat.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `PLAN.md` | Architecture, verified API facts, open gaps, schema conflicts and how they were decided, decisions for Rafa, phases. Start here. |
+| `PLAN.md` | Status, verified API facts, open gaps, decisions, phases, next steps. Start here. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
-| `docs/EVENT_MAP.md` | Klaviyo event names and properties (D1, approved by Rafa). |
-| `docs/CLASS_LISTS.md` | Class list allowlist proposal (D2), deferred: events plus segments are enough for now. |
-| `src/index.ts` | Worker entry: `/webhooks/momence` route and the cron trigger. |
-| `src/events.ts` | The single place Klaviyo metric names live. |
+| `docs/EVENT_MAP.md` | Klaviyo event names and properties (decision D1, approved by Rafa). |
+| `docs/CLASS_LISTS.md` | Class list allowlist proposal (D2), deferred. |
+| `src/index.ts` | Entry: `/webhooks/momence`, `/health`, and the cron trigger. |
+| `src/events.ts` | The single place Klaviyo metric names and event builders live. |
 | `src/handlers/process.ts` | Turns a verified webhook into Klaviyo calls. |
-| `src/handlers/followup.ts` | Cron job: sends `Class Follow-up Due` for the post-class email. |
-| `src/handlers/reconcile.ts` | Cron safety net. Not implemented yet (phase 3). |
-| `src/momence/` | Webhook parsing and verification, API client, response readers (`shape.ts`). |
+| `src/handlers/followup.ts` | Cron job that sends `Class Follow-up Due`. |
+| `src/handlers/reconcile.ts` | Check-in safety net. Not implemented yet (phase 3). |
+| `src/momence/` | Webhook parsing, API client, exact response types (`shape.ts`), temporary signature diagnostic. |
 | `src/klaviyo/` | Klaviyo client and class-list resolution. |
-| `src/lib/` | Logging (ids only, never emails, names or phones) and text helpers. |
-| `test/` | Vitest unit tests. |
-| `wrangler.jsonc` | Worker config. No secrets in it. |
-| `.dev.vars.example` | Names of the secrets. Copy to `.dev.vars` for local runs. |
+| `src/lib/` | Logging (ids only) and text helpers (Bali time). |
+| `test/` | Vitest tests built from the OpenAPI schema examples and real behaviour. |
 
 ## Commands
 
@@ -31,14 +75,21 @@ npm install
 npm run typecheck
 npm test
 npx wrangler dev                              # local, uses .dev.vars
-npx wrangler deploy --dry-run --outdir dist   # build check only
+npx wrangler deploy --dry-run --outdir dist   # build check only, nothing is deployed
 ```
+
+## Operating notes
+
+- **Health:** `GET /health` returns `{ ok, dryRun }`.
+- **Logs:** Cloudflare dashboard, this Worker, Logs (observability is on). Look for `webhook_processed`, `webhook_rejected`, `followup_run`, `signature_mismatch_logged_only`.
+- **KV (`STATE`) keys:** `momence:token`, `seen:<requestId>` (de-dupe), `session:<id>` (session cache), `followup:<bookingId>` (follow-up already sent), `classlist:<slug>` (only if lists are ever enabled).
+- **Times:** anything people read is Bali time (WITA, UTC+8). The Klaviyo account time zone currently shows GMT+7.
+- **Deploying:** each deploy needs an explicit yes. Secrets set in the dashboard survive a deploy.
 
 ## Rules in one place
 
-- Do not deploy and do not set `DRY_RUN` to `"false"` without an explicit yes for that step.
-- Secrets live in Cloudflare secrets and a git-ignored `.dev.vars`. Never in code, logs, commits, chat or `wrangler.jsonc`.
-- The Worker never subscribes anyone to marketing.
-- Decisions D1 to D5 in `PLAN.md` belong to Rafa.
+- No deploy, no `DRY_RUN` change, no Klaviyo list, flow or campaign change, and no Momence setting change without an explicit yes for that specific step. Saving and publishing are separate confirmations.
+- Decisions D1 to D5 in `PLAN.md` belong to Rafa. When two sources disagree, flag it and stop.
+- Keep it simple: no framework unless it earns its place.
 
 Full rules are in `CLAUDE.md`.
