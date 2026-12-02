@@ -18,6 +18,31 @@ Cron, every 30 minutes    ->  Worker followup job
 
 Webhooks carry ids only, so the Worker calls the Momence API for the class name, type and the person's email. If anything fails it returns 500 and Momence retries. Klaviyo `unique_id` values (`<event>:<bookingId>`) make retries harmless.
 
+## The customer journey, as it actually runs
+
+Status key: **LIVE** = running now. **DRAFT** = built, cannot send. **NOT BUILT** = planned only.
+
+| Step | What happens | Who does it | Status |
+|---|---|---|---|
+| 1. Booking | A person books a class in Momence. Momence sends `member-assigned` and `session-booked` (and `payment-transaction-succeeded` if they paid). | Momence | LIVE |
+| 2. Events to Klaviyo | The Worker creates or updates the profile (email and name only) and sends `Session Booked` (and `Payment Succeeded`) with the class name, type, start time in Bali time, teacher and location. | This Worker | LIVE |
+| 3. Subscription | About 2 to 8 seconds after booking, Klaviyo adds the person to email marketing and to the list "Physical Payment \| Client", and sets the profile property `Event Name`. This comes from a Klaviyo form (id `TnVzv8`), **not** from this Worker. Who owns that form is still to be confirmed. | Klaviyo form | LIVE |
+| 4. Check-in | Staff check the person in at class. The Worker sends `Session Checked In`. | Momence, this Worker | LIVE |
+| 5. Class ends | Every 30 minutes the Worker finds classes that ended 30 minutes to 3 hours ago and sends `Class Follow-up Due` for each checked-in person. This is 30 to 60 minutes after the class. | This Worker (cron) | LIVE |
+| 6. Post-class email | The flow "RA Post-Class Thank You" (Klaviyo id `SSy4dx`) is triggered by `Class Follow-up Due` and sends a thank-you from marketing@radiantlyalive.com (reply-to info@radiantlyalive.com), subject "How do you feel after class?", with a button to https://www.radiantlyalive.com/classes. At most one per person per day. Only subscribed profiles receive it. | Klaviyo flow | **DRAFT** (setting it live needs an explicit yes) |
+| 7. Reply | The person replies and the reply lands in the info inbox. | People | Needs the inbox to be monitored |
+| 8. Other activity | Cancellations, no-shows (about 2 hours after class ends), membership changes and payments are sent as events too. | This Worker | LIVE |
+| 9. Segments and class lists | Per-class segments from the events, and class lists. | Klaviyo | NOT BUILT (lists deferred) |
+
+```
+Book -> [Momence webhooks] -> Worker -> Klaviyo events (Session Booked, Payment Succeeded)
+                                     \-> (separate) Klaviyo form subscribes the person
+Check in -> Worker -> Session Checked In
+Class ends -> cron every 30 min -> Class Follow-up Due -> flow (DRAFT) -> thank-you email -> reply to info@
+```
+
+Real timings seen on 2026-12-02: a booking arrived at the Worker and in Klaviyo within about a second, the form subscribed the person 2 to 8 seconds later, and the first follow-up run sent 32 events for classes that had ended in the previous three hours.
+
 ## What is sent to Klaviyo
 
 Full names and properties are in `docs/EVENT_MAP.md`.
