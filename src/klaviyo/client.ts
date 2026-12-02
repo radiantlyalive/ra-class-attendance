@@ -12,6 +12,8 @@ export interface EventInput {
   properties: Record<string, unknown>;
   time: string; // ISO 8601
   uniqueId: string; // idempotency: the same id is never counted twice by Klaviyo
+  value?: number; // optional monetary value (payment events)
+  valueCurrency?: string; // ISO 4217, only sent with value
 }
 
 export function buildEventBody(e: EventInput): unknown {
@@ -25,6 +27,7 @@ export function buildEventBody(e: EventInput): unknown {
         properties: { ...e.properties, $event_id: e.uniqueId },
         time: e.time,
         unique_id: e.uniqueId,
+        ...(e.value !== undefined ? { value: e.value, ...(e.valueCurrency ? { value_currency: e.valueCurrency } : {}) } : {}),
         metric: { data: { type: 'metric', attributes: { name: e.metric } } },
         profile: { data: { type: 'profile', attributes: profileAttrs } },
       },

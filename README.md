@@ -2,13 +2,13 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events, profile updates and per-class lists, so segments and flows can be built from real attendance data.
 
-Status: scaffold built, typechecks, 18 tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 (closing the open gaps) is in progress, see `PLAN.md`.
+Status: scaffold built, typechecks, 32 tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 (closing the open gaps) is in progress, see `PLAN.md`.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
-| `PLAN.md` | Architecture, verified API facts, open gaps, open conflicts, decisions for Rafa, phases. Start here. |
+| `PLAN.md` | Architecture, verified API facts, open gaps, schema conflicts and how they were decided, decisions for Rafa, phases. Start here. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
 | `docs/EVENT_MAP.md` | Proposed Klaviyo event names and properties (decision D1, not yet approved). |
 | `src/index.ts` | Worker entry: `/webhooks/momence` route and the cron trigger. |

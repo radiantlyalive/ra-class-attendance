@@ -17,6 +17,9 @@ Names below are proposals (decision D1). They live in `src/events.ts` and can be
 | `bought-membership-renewal-failed` | Membership Renewal Failed | memberId | webhook timestamp | same pattern |
 | `bought-membership-renewal-uncancelled` | Membership Renewal Uncancelled | memberId | webhook timestamp | same pattern |
 | `bought-membership-unfrozen` | Membership Unfrozen | memberId | webhook timestamp | same pattern |
+| `payment-transaction-succeeded` | Payment Succeeded | payingMember (from the transaction lookup) | transaction createdAt | `payment-transaction-succeeded:<transactionId>` |
+| `payment-transaction-pending` | Payment Pending | payingMember | transaction createdAt | `payment-transaction-pending:<transactionId>` |
+| `payment-transaction-failed` | Payment Failed | payingMember | transaction createdAt | `payment-transaction-failed:<transactionId>` |
 
 ## Session event properties
 
@@ -25,6 +28,10 @@ Names below are proposals (decision D1). They live in `src/events.ts` and can be
 ## Membership event properties
 
 `source`, `momence_member_id`, `bought_membership_id`, `membership_id`, `membership_type`, `subscription_series_id`, `series_index`, `start_date`, `end_date`, `freeze_at`, `unfreeze_at`. Membership name is not in the webhook; adding it needs the memberships list endpoint (plan phase 1).
+
+## Payment event properties
+
+The webhook carries only `{id}`, so the Worker reads `GET /host/payment-transactions/{id}`. Event `value` is the amount paid and `value_currency` the currency. Properties: `source`, `momence_member_id`, `payment_transaction_id`, `payment_status`, `currency`, `paid_in_currency`, `price_excluding_vat`, `vat_amount`, `purchase_type`, `payment_source`, `item_names`, `item_types`, `refunded`. The three payment metric names are proposals under D1, like the rest.
 
 ## Profile updates (no event)
 
@@ -35,11 +42,10 @@ Names below are proposals (decision D1). They live in `src/events.ts` and can be
 
 ## Lists
 
-On `session-booking-checked-in` where `session_type` is in `CLASS_SESSION_TYPES`: add the profile to the list for that class name (KV key `classlist:<slug of session name>`). The same class name always maps to the same list, whatever the teacher or time. Adding to a list does not subscribe anyone to marketing (decision D4).
+On `session-booking-checked-in` where `session_type` is in `CLASS_SESSION_TYPES` (the type comes from the session webhook payload when present, else from the sessions list, because the session detail has no type): add the profile to the list for that class name (KV key `classlist:<slug of session name>`). The same class name always maps to the same list, whatever the teacher or time. Adding to a list does not subscribe anyone to marketing (decision D4).
 
 ## Not handled yet
 
-- `payment-transaction-succeeded`, `-pending`, `-failed`: the payload is only `{id}` and no lookup endpoint was found in the docs (gap G7).
 - `member-address-deleted`, `host-report-run-completed`: intentionally ignored.
 - `session-created`, `session-updated`: used only to refresh the session cache.
 

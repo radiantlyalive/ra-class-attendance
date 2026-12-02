@@ -1,6 +1,21 @@
 import type { Env } from '../env';
 import { log } from '../lib/log';
-import { toMemberInfo, toSessionInfo, type MemberInfo, type SessionInfo } from './shape';
+import {
+  readMember,
+  readPaymentTransaction,
+  readSessionDetail,
+  readSessionListItem,
+  readSessionWebhook,
+  UNKNOWN_SESSION_TYPE,
+  type HostMemberDto,
+  type HostPaymentTransactionDto,
+  type HostSessionDetailDto,
+  type HostSessionDto,
+  type MemberInfo,
+  type Paginated,
+  type PaymentInfo,
+  type SessionInfo,
+} from './shape';
 
 interface StoredToken {
   access: string;
@@ -70,22 +85,56 @@ export class MomenceClient {
     throw new Error(`momence_get_unauthorised:${path}`);
   }
 
-  /** Session metadata, cached because session-created and session-updated webhooks keep it fresh. */
+  /**
+   * Session metadata, cached. The detail endpoint has no `type` (PLAN.md C1), so the type comes from
+   * the session webhook payload when it carried one (see cacheSessionFromWebhook), else from the sessions
+   * list. A session whose type could not be found is returned as "unknown" and is NOT cached.
+   */
   async getSession(sessionId: number): Promise<SessionInfo> {
     const key = `session:${sessionId}`;
     const cached = await this.env.STATE.get<SessionInfo>(key, 'json');
     if (cached) return cached;
-    const info = toSessionInfo(await this.get(`/host/sessions/${sessionId}`), sessionId);
+    const detail = await this.get(`/host/sessions/${sessionId}`) as HostSessionDetailDto;
+    const info = (await this.findInSessionList(detail)) ?? readSessionDetail(detail);
+    if (info.type === UNKNOWN_SESSION_TYPE) {
+      log('warn', 'session_type_unresolved', { sessionId });
+      return info;
+    }
     await this.env.STATE.put(key, JSON.stringify(info), { expirationTtl: SESSION_TTL_SECONDS });
     return info;
   }
 
+  /** The sessions list is the only response with `type`. Search a one-minute window around the start time. */
+  private async findInSessionList(detail: HostSessionDetailDto): Promise<SessionInfo | null> {
+    const start = Date.parse(detail.startsAt);
+    if (!Number.isFinite(start)) return null;
+    const res = await this.get('/host/sessions', {
+      page: 0,
+      pageSize: 200,
+      includeCancelled: true,
+      startAfter: new Date(start - 60_000).toISOString(),
+      startBefore: new Date(start + 60_000).toISOString(),
+    }) as Paginated<HostSessionDto>;
+    const hit = res.payload.find((s) => s.id === detail.id);
+    return hit ? readSessionListItem(hit) : null;
+  }
+
+  /** Keep the cache fresh from session-created and session-updated. Drops the entry if the payload lacks a name or type. */
   async cacheSessionFromWebhook(p: Record<string, any>): Promise<void> {
-    const info = toSessionInfo(p, Number(p.sessionId));
+    const info = readSessionWebhook(p);
+    if (!info) {
+      const id = Number(p.id ?? p.sessionId);
+      if (Number.isFinite(id)) await this.env.STATE.delete(`session:${id}`);
+      return;
+    }
     await this.env.STATE.put(`session:${info.id}`, JSON.stringify(info), { expirationTtl: SESSION_TTL_SECONDS });
   }
 
   async getMember(memberId: number): Promise<MemberInfo> {
-    return toMemberInfo(await this.get(`/host/members/${memberId}`), memberId);
+    return readMember(await this.get(`/host/members/${memberId}`) as HostMemberDto);
+  }
+
+  async getPaymentTransaction(id: number): Promise<PaymentInfo> {
+    return readPaymentTransaction(await this.get(`/host/payment-transactions/${id}`) as HostPaymentTransactionDto);
   }
 }

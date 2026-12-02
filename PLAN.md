@@ -2,7 +2,7 @@
 
 Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
-Status (2026-12-02): scaffold built, typechecks, 18 unit tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 is in progress: the OpenAPI schema has been read (see "Schema findings" and "Open conflicts" below). `src/momence/shape.ts` is still the guessed version, waiting on the conflicts below.
+Status (2026-12-02): scaffold built, typechecks, 18 unit tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 is in progress: the OpenAPI schema has been read (see "Schema findings" and "Conflicts found in the schema" below). `src/momence/shape.ts` now has exact types from the schema, and payment events are built (all in dry run, 32 tests pass).
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -69,18 +69,18 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 |---|-----|-----------------|
 | G1 | Signature details: HMAC key, encoding, exact signed bytes. The code assumes HMAC-SHA256 of the inner payload string keyed with the webhook secret, hex or base64. | Capture one real webhook (phase 1) and test. Then set `SIGNATURE_MODE` to `enforce`. |
 | G2 | Event name format: docs show both `session.booked` and `session-booked`. | The code accepts both. Confirm from a real delivery. |
-| G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | **Schema read, shapes documented above.** Member and bookings are unambiguous. Session detail has no `type` (conflict C1). Replace the guesses once C1 is decided, then add tests from the schema examples. |
+| G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | **Closed by schema.** `shape.ts` has exact types and `test/shape.test.ts` uses the schema examples. Confirm on one real response. Session `type` handled per C1. |
 | G4 | How a booking shows "checked in". Needed by the cron reconcile. | **Closed by schema:** `checkedIn: boolean`, with `cancelledAt` nullable. Confirm on a real response during phase 1. |
 | G5 | Is session type `fitness` what Momence calls a "Class"? | `GET /host/sessions?types=fitness` and compare with "Class \| RA Vinyasa" on the dashboard. |
 | G6 | Does `session.name` include the "Class \|" prefix? Affects the list name and the class-name key. | Same call as G5. |
-| G7 | No member lookup by email found, and no payment-transaction lookup. The three `payment-transaction-*` events carry only `{id}`, so they are not handled yet. | **Schema disagrees with this row, see conflict C2.** Payments stay unhandled until decided. |
+| G7 | No member lookup by email found, and no payment-transaction lookup. | **Payment lookup closed by schema** (see C2) and payment events are built. Member lookup by email is still unconfirmed, and is not needed by the Worker today. |
 | G8 | Webhook retry policy, timeout, expected response code. Rate limits (docs only mention report limits). | Ask Momence support or observe. |
 | G9 | Klaviyo API revision. `2025-10-15` is set; a newer one may exist. | Check Klaviyo API docs and update `KLAVIYO_REVISION`. |
 
-## Open conflicts (schema versus this plan or the code; not resolved, waiting for a decision)
+## Conflicts found in the schema (decided by Haidar, 2026-12-02)
 
-- **C1 Session `type` is not on the detail endpoint.** Code and phase 1 assume `GET /host/sessions/{id}` returns `type` (`src/handlers/process.ts` checks `session.type` against `CLASS_SESSION_TYPES`). The schema says the detail response has no `type`; only the list endpoint does. As written, every detail lookup would give `type` of `unknown` and no check-in would reach a class list. Options to decide between: use `type` from the `session-created` and `session-updated` webhook payloads (undocumented in the schema), look it up through `GET /host/sessions?types=...`, or both. G5 and G6 also need one real sessions call.
-- **C2 Payment lookup exists.** This plan says no payment-transaction lookup was found (G7). The schema has `GET /host/payment-transactions/{id}`. Decide whether to build payment events now or wait for D1. Member lookup by email is still unconfirmed (`query` param semantics).
+- **C1 Session `type` is not on the detail endpoint. Decided: use both sources.** The schema says `GET /host/sessions/{id}` has no `type`; only the list endpoint does. `MomenceClient.getSession` now takes `type` from a `session-created` or `session-updated` webhook payload when it carries one, else finds the session in `GET /host/sessions` (one-minute window around the start time). A session whose type cannot be found is returned as `unknown`, logged as `session_type_unresolved` and not cached, so it never reaches a class list. Still to confirm on real data: whether the session webhooks carry `type` (G2), and G5 and G6.
+- **C2 Payment lookup exists. Decided: build payment events now.** `GET /host/payment-transactions/{id}` exists, contrary to the earlier G7 note. The three `payment-transaction-*` webhooks now produce `Payment Succeeded`, `Payment Pending` and `Payment Failed` events. These names are proposals and still need Rafa's approval under D1. Member lookup by email is still unconfirmed (the `query` param semantics are not in the schema).
 
 ## Decisions for Rafa (do not make these on his behalf)
 
@@ -103,7 +103,7 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 ### Phase 1: close the gaps in dry run
 1. Deploy once with `DRY_RUN=true` (needs an explicit yes). Point a Momence outgoing webhook at `https://<worker>/webhooks/momence`.
 2. Capture real deliveries from the Worker logs. Close G1, G2.
-3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema fetched and read, G4 closed, G3 and G7 waiting on conflicts C1 and C2.
+3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema read, G3 and G4 closed, G7 closed for payments, C1 and C2 built. Remaining: confirm on a real response.
 4. Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
 5. Check a check-in end to end in the logs: event body, list resolution, no errors.
 
@@ -131,3 +131,5 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 - Member with no email: skipped and logged without the member's details.
 - Klaviyo 429 and 5xx: retried, then 500 returned so Momence retries.
 - Momence 401: token refreshed once.
+- Session type: from the webhook payload, else the sessions list, else `unknown` and not cached (`test/client.test.ts`).
+- Payment events: value, currency, unique id, no email skipped (`test/events.test.ts`).

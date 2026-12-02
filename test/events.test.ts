@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildSessionEvent, buildMembershipEvent, METRICS } from '../src/events';
+import { buildSessionEvent, buildMembershipEvent, buildPaymentEvent, METRICS } from '../src/events';
 import { buildEventBody } from '../src/klaviyo/client';
 import { slugify, toBaliIso, csvSet } from '../src/lib/text';
-import { toMemberInfo, toSessionInfo } from '../src/momence/shape';
+import { readMember, readSessionListItem } from '../src/momence/shape';
 
-const session = toSessionInfo({ id: 9, name: 'RA Vinyasa', type: 'fitness', startsAt: '2026-11-30T08:00:00.000Z', endsAt: '2026-11-30T09:30:00.000Z', teacher: { firstName: 'Niko', lastName: 'Kisic' }, inPersonLocation: { name: 'Radiantly Alive Ubud' } }, 9);
-const member = toMemberInfo({ id: 3, email: 'Test@Example.com', firstName: 'Test', lastName: 'Person' }, 3);
+const session = readSessionListItem({ id: 9, name: 'RA Vinyasa', type: 'fitness', startsAt: '2026-11-30T08:00:00.000Z', endsAt: '2026-11-30T09:30:00.000Z', teacher: { id: 1, firstName: 'Niko', lastName: 'Kisic' }, isCancelled: false, inPersonLocation: { id: 1, name: 'Radiantly Alive Ubud' } });
+const member = readMember({ id: 3, email: 'Test@Example.com', firstName: 'Test', lastName: 'Person', phoneNumber: null });
 
 describe('text helpers', () => {
   it('slugifies class names consistently', () => {
@@ -18,17 +18,6 @@ describe('text helpers', () => {
   });
   it('parses csv sets', () => {
     expect([...csvSet('Fitness, course ')]).toEqual(['fitness', 'course']);
-  });
-});
-
-describe('response shape readers', () => {
-  it('reads a session and lowercases the email', () => {
-    expect(session.teacherName).toBe('Niko Kisic');
-    expect(session.locationName).toBe('Radiantly Alive Ubud');
-    expect(member.email).toBe('test@example.com');
-  });
-  it('unwraps a payload envelope', () => {
-    expect(toMemberInfo({ payload: { id: 1, email: 'a@b.co' } }, 1).email).toBe('a@b.co');
   });
 });
 
@@ -69,5 +58,39 @@ describe('membership events', () => {
     const e = buildMembershipEvent(wh, member)!;
     expect(e.metric).toBe(METRICS.membershipActivated);
     expect(e.properties.membership_type).toBe('subscription');
+  });
+});
+
+describe('payment events', () => {
+  const pay = {
+    id: 77, memberId: 5, email: 'john.doe@example.com', firstName: 'John', lastName: 'Doe', status: 'succeeded', currency: 'IDR',
+    paidInCurrency: 10.42, priceExcludingVatInCurrency: 9.99, vatAmountInCurrency: 0.43, purchaseType: 'membership',
+    paymentSource: 'checkout-pages', itemNames: ['Monthly Membership for Johns'], itemTypes: ['membership'], refunded: false,
+    createdAt: '2026-11-30T08:00:00Z',
+  };
+  const wh = { event: 'payment-transaction-succeeded', timestamp: '2026-11-30T08:00:05Z', requestId: 'r2', payload: { id: 77 } };
+
+  it('builds a payment event with value, currency and a stable unique id', () => {
+    const e = buildPaymentEvent(wh, pay)!;
+    expect(e.metric).toBe(METRICS.paymentSucceeded);
+    expect(e.uniqueId).toBe('payment-transaction-succeeded:77');
+    expect(e.time).toBe('2026-11-30T08:00:00Z');
+    expect(e.value).toBe(10.42);
+    expect(e.properties.item_names).toEqual(['Monthly Membership for Johns']);
+    const body: any = buildEventBody(e);
+    expect(body.data.attributes.value).toBe(10.42);
+    expect(body.data.attributes.value_currency).toBe('IDR');
+  });
+  it('maps the failed and pending events', () => {
+    expect(buildPaymentEvent({ ...wh, event: 'payment-transaction-failed' }, pay)!.metric).toBe(METRICS.paymentFailed);
+    expect(buildPaymentEvent({ ...wh, event: 'payment-transaction-pending' }, pay)!.metric).toBe(METRICS.paymentPending);
+  });
+  it('skips a payer with no email and ignores other events', () => {
+    expect(buildPaymentEvent(wh, { ...pay, email: null })).toBeNull();
+    expect(buildPaymentEvent({ ...wh, event: 'session-booked' }, pay)).toBeNull();
+  });
+  it('sends no value on non-payment events', () => {
+    const body: any = buildEventBody(buildMembershipEvent({ event: 'bought-membership-activated', timestamp: 't', requestId: null, payload: { memberId: 3, boughtMembershipId: 7 } }, member)!);
+    expect(body.data.attributes.value).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import type { Env } from '../env';
-import { buildMembershipEvent, buildSessionEvent, MEMBERSHIP_EVENTS, SESSION_EVENTS, METRICS } from '../events';
+import { buildMembershipEvent, buildPaymentEvent, buildSessionEvent, MEMBERSHIP_EVENTS, PAYMENT_EVENTS, SESSION_EVENTS, METRICS } from '../events';
 import { sendEvent, upsertProfile } from '../klaviyo/client';
 import { addToClassList } from '../klaviyo/lists';
 import { csvSet } from '../lib/text';
@@ -46,7 +46,18 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
     return sendEvent(env, evt);
   }
 
-  // 3. Profile data.
+  // 3. Payments. The webhook payload is only { id }, so read the transaction for the member and amounts.
+  if (PAYMENT_EVENTS[wh.event]) {
+    const pay = await momence.getPaymentTransaction(Number(p.id));
+    const evt = buildPaymentEvent(wh, pay);
+    if (!evt) {
+      log('warn', 'no_email_for_payer', { paymentTransactionId: pay.id, event: wh.event });
+      return 'skipped';
+    }
+    return sendEvent(env, evt);
+  }
+
+  // 4. Profile data.
   if (wh.event === 'member-assigned' || wh.event === 'member-updated') {
     if (!p.email) return 'skipped';
     await upsertProfile(env, { email: String(p.email).toLowerCase(), firstName: p.firstName, lastName: p.lastName });
@@ -62,15 +73,13 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
     return 'sent';
   }
 
-  // 4. Keep the session cache warm so check-ins need fewer API calls.
+  // 5. Keep the session cache warm so check-ins need fewer API calls.
   if (wh.event === 'session-created' || wh.event === 'session-updated') {
     await momence.cacheSessionFromWebhook(p);
     return 'cached';
   }
 
-  // 5. Known but not yet handled. See PLAN.md "Open gaps".
-  //    payment-transaction-*: payload is only { id }. Needs a payment-transaction lookup endpoint
-  //    that returns the member, which the docs did not show. Do not guess.
+  // 6. Known but not handled: member-address-deleted, host-report-run-completed (intentionally ignored).
   log('info', 'event_not_handled', { event: wh.event });
   return 'ignored';
 }

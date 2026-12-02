@@ -11,8 +11,8 @@ import { log } from '../lib/log';
  *      session-booking-checked-in webhook. The Klaviyo unique_id (event:bookingId) makes repeats harmless.
  *
  * Check-in is `checkedIn: boolean` on each booking, and `cancelledAt` is set when cancelled (OpenAPI schema,
- * PLAN.md G4). Still blocked on session `type` (PLAN.md conflict C1), which the sessions list returns
- * but the session detail does not.
+ * PLAN.md G4). Use `readBooking` in `src/momence/shape.ts`. The sessions list already returns `type`, so no
+ * extra lookup is needed here (PLAN.md C1).
  */
 export async function reconcileRecentSessions(_env: Env): Promise<void> {
   log('info', 'reconcile_not_implemented');
