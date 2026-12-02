@@ -1,4 +1,6 @@
-# Class list allowlist (PROPOSED, not approved)
+# Class list allowlist (PROPOSED, DEFERRED)
+
+Status 2026-12-02: Haidar decided that events plus segments are enough for now. No lists are created and no mappings are seeded. This proposal is kept for when a specific class needs a list.
 
 Decision D2 (approved by Rafa, relayed by Haidar, 2026-12-02): list names keep the Momence prefix, and the Worker only adds people to lists on an approved allowlist. It never creates lists (`AUTO_CREATE_LISTS=false`).
 

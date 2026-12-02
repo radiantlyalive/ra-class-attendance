@@ -141,7 +141,7 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 Haidar:
 1. Watch the first live events: check Klaviyo shows the metrics on the right profiles, and tell Claude about anything odd.
 2. Make one booking or check-in in Momence so the signature diagnostic (G1) gets a delivery.
-3. D2 allowlist: Claude recommended events plus segments for per-class grouping, with lists only where a list is needed (Rafa to decide). A proposal is in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
+3. D2 allowlist: DEFERRED. Haidar decided (2026-12-02) that events plus segments are enough for now, so no class lists are created and no mappings are seeded. Per-class grouping is done with Klaviyo segments on `Session Checked In` by `session_name` (phase 4). Lists can be added later for specific classes; the proposal is kept in `docs/CLASS_LISTS.md` (from the 7 to 11 December schedule). Rafa signs off the final names. Real Momence names and types are collected from the Worker's session cache over a few days of dry run.
 4. D4: confirm what "make it live" means (go-live is `DRY_RUN=false`, a separate yes) and how class attendees opt in to marketing.
 
 Claude, after the test (dry run only):
