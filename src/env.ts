@@ -8,6 +8,8 @@ export interface Env {
   CLASS_SESSION_TYPES: string;
   AUTO_CREATE_LISTS: string;
   SIGNATURE_MODE: string;
+  /** "true" adds payment_type, payment_method, amount_paid, payment_currency and class_price to session events. */
+  PAYMENT_PROPS: string;
 
   // secrets (wrangler secret put)
   MOMENCE_CLIENT_ID: string;

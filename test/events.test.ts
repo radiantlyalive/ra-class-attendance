@@ -65,7 +65,7 @@ describe('payment events', () => {
   const pay = {
     id: 77, memberId: 5, email: 'john.doe@example.com', firstName: 'John', lastName: 'Doe', status: 'succeeded', currency: 'IDR',
     paidInCurrency: 10.42, priceExcludingVatInCurrency: 9.99, vatAmountInCurrency: 0.43, purchaseType: 'membership',
-    paymentSource: 'checkout-pages', itemNames: ['Monthly Membership for Johns'], itemTypes: ['membership'], paymentMethods: ['stripe'], sessionIds: [], targetMemberIds: [5], refunded: false,
+    paymentSource: 'checkout-pages', itemNames: ['Monthly Membership for Johns'], itemTypes: ['membership'], paymentMethods: ['stripe'], sessionIds: [], targetMemberIds: [5], itemCount: 1, sessionItems: [], refunded: false,
     createdAt: '2026-11-30T08:00:00Z',
   };
   const wh = { event: 'payment-transaction-succeeded', timestamp: '2026-11-30T08:00:05Z', requestId: 'r2', payload: { id: 77 } };

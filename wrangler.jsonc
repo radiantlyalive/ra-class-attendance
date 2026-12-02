@@ -22,6 +22,9 @@
     // "true" creates a Klaviyo list the first time a new class name is seen. Rafa decides.
     "AUTO_CREATE_LISTS": "false",
     // "log" accepts a bad signature but logs it. "enforce" rejects. Start on log until the HMAC format is confirmed.
-    "SIGNATURE_MODE": "log"
+    "SIGNATURE_MODE": "log",
+    // "true" adds payment_type, payment_method, amount_paid, payment_currency and class_price to session events.
+    // Payments are remembered either way. Keep "false" until the payment_shape logs confirm the method mapping.
+    "PAYMENT_PROPS": "false"
   }
 }

@@ -1,6 +1,7 @@
 import type { EventInput } from './klaviyo/client';
 import type { HostSessionBookingDto, MemberInfo, PaymentInfo, SessionInfo } from './momence/shape';
 import type { ParsedWebhook } from './momence/webhook';
+import { classifyClassType } from './lib/classify';
 import { toBaliIso } from './lib/text';
 
 /**
@@ -54,7 +55,7 @@ function eventTime(wh: ParsedWebhook): string {
   return String(p.checkedInAt ?? p.cancelledAt ?? wh.timestamp);
 }
 
-export function buildSessionEvent(wh: ParsedWebhook, session: SessionInfo, member: MemberInfo): EventInput | null {
+export function buildSessionEvent(wh: ParsedWebhook, session: SessionInfo, member: MemberInfo, extra: Record<string, unknown> = {}): EventInput | null {
   const def = SESSION_EVENTS[wh.event];
   if (!def || !member.email) return null;
   const p = wh.payload;
@@ -73,6 +74,7 @@ export function buildSessionEvent(wh: ParsedWebhook, session: SessionInfo, membe
       session_booking_id: bookingId,
       session_name: session.name,
       session_type: session.type,
+      class_type: classifyClassType(session.name, session.type),
       session_start: session.startsAt,
       session_start_local: session.startsAt ? toBaliIso(session.startsAt) : null,
       session_end: session.endsAt,
@@ -82,6 +84,7 @@ export function buildSessionEvent(wh: ParsedWebhook, session: SessionInfo, membe
       is_late_cancellation: p.isLateCancellation ?? null,
       cancelled_at: p.cancelledAt ?? null,
       checked_in_at: p.checkedInAt ?? null,
+      ...extra,
     },
   };
 }
@@ -151,7 +154,7 @@ export const FOLLOWUP_DELAY_MINUTES = 30;
  * session ends. Klaviyo flows cannot wait until a date held in an event property, so the Worker sends the
  * event at the right moment instead.
  */
-export function buildFollowUpEvent(session: SessionInfo, booking: HostSessionBookingDto): EventInput | null {
+export function buildFollowUpEvent(session: SessionInfo, booking: HostSessionBookingDto, extra: Record<string, unknown> = {}): EventInput | null {
   const email = booking.member.email?.trim().toLowerCase();
   const end = session.endsAt ? Date.parse(session.endsAt) : NaN;
   if (!email || !Number.isFinite(end)) return null;
@@ -169,12 +172,14 @@ export function buildFollowUpEvent(session: SessionInfo, booking: HostSessionBoo
       session_booking_id: booking.id,
       session_name: session.name,
       session_type: session.type,
+      class_type: classifyClassType(session.name, session.type),
       session_start: session.startsAt,
       session_start_local: session.startsAt ? toBaliIso(session.startsAt) : null,
       session_end: session.endsAt,
       session_end_local: session.endsAt ? toBaliIso(session.endsAt) : null,
       teacher_name: session.teacherName,
       location_name: session.locationName,
+      ...extra,
     },
   };
 }

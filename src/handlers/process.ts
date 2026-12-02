@@ -3,6 +3,7 @@ import { buildMembershipEvent, buildPaymentEvent, buildSessionEvent, MEMBERSHIP_
 import { sendEvent, upsertProfile } from '../klaviyo/client';
 import { addToClassList } from '../klaviyo/lists';
 import { csvSet } from '../lib/text';
+import { paymentExtra, recordPayment } from './paymentprops';
 import { log } from '../lib/log';
 import { MomenceClient } from '../momence/client';
 import type { ParsedWebhook } from '../momence/webhook';
@@ -27,7 +28,7 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
       // to learn which bookings arrive with no payment message (free, membership, ClassPass).
       log('info', 'booking_seen', { sessionId: session.id, bookingId: p.sessionBookingId, targetMemberId: p.targetMemberId, payingMemberId: p.payingMemberId, sessionType: session.type });
     }
-    const evt = buildSessionEvent(wh, session, member);
+    const evt = buildSessionEvent(wh, session, member, await paymentExtra(env, session, member.id));
     if (!evt) {
       log('warn', 'no_email_for_member', { memberId: member.id, event: wh.event });
       return 'skipped';
@@ -66,7 +67,11 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
       targetMemberIds: pay.targetMemberIds,
       paidInCurrency: pay.paidInCurrency,
       currency: pay.currency,
+      itemCount: pay.itemCount,
+      itemUnitPrices: pay.sessionItems.map((i) => i.unitPrice),
+      itemUnitTaxes: pay.sessionItems.map((i) => i.unitTax),
     });
+    await recordPayment(env, pay);
     const evt = buildPaymentEvent(wh, pay);
     if (!evt) {
       log('warn', 'no_email_for_payer', { paymentTransactionId: pay.id, event: wh.event });

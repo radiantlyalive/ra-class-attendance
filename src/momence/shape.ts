@@ -79,6 +79,8 @@ export interface HostSaleItemDto {
   /** Present when the item is a session booking. */
   session?: { id: number } | null;
   targetMember?: { id: number } | null;
+  unitPriceExcludingTaxInCurrency?: string;
+  unitTaxAmountInCurrency?: string;
 }
 
 /** GET /host/payment-transactions/{id}. Money amounts are decimal strings. */
@@ -146,6 +148,10 @@ export interface PaymentInfo {
   paymentMethods: string[];
   sessionIds: number[];
   targetMemberIds: number[];
+  /** Number of sale items in the whole transaction. */
+  itemCount: number;
+  /** One entry per session booking in the transaction. Prices are decimal amounts excluding tax, or null. */
+  sessionItems: { sessionId: number; targetMemberId: number; unitPrice: number | null; unitTax: number | null }[];
   refunded: boolean;
   createdAt: string;
 }
@@ -223,6 +229,15 @@ export function readPaymentTransaction(t: HostPaymentTransactionDto): PaymentInf
     paymentMethods: [...new Set((t.transactionItems ?? []).map((i) => i.paymentMethod))],
     sessionIds: [...new Set(items.map((i) => i.session?.id).filter((x): x is number => typeof x === 'number'))],
     targetMemberIds: [...new Set(items.map((i) => i.targetMember?.id).filter((x): x is number => typeof x === 'number'))],
+    itemCount: items.length,
+    sessionItems: items
+      .filter((i) => typeof i.session?.id === 'number' && typeof i.targetMember?.id === 'number')
+      .map((i) => ({
+        sessionId: i.session!.id,
+        targetMemberId: i.targetMember!.id,
+        unitPrice: i.unitPriceExcludingTaxInCurrency !== undefined ? num(i.unitPriceExcludingTaxInCurrency) : null,
+        unitTax: i.unitTaxAmountInCurrency !== undefined ? num(i.unitTaxAmountInCurrency) : null,
+      })),
     refunded: t.refunds.length > 0,
     createdAt: t.createdAt,
   };

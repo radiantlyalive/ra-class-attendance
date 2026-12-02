@@ -3,6 +3,7 @@ import { buildFollowUpEvent, FOLLOWUP_DELAY_MINUTES } from '../events';
 import { sendEvent } from '../klaviyo/client';
 import { log } from '../lib/log';
 import { MomenceClient } from '../momence/client';
+import { paymentExtra } from './paymentprops';
 
 /** How far back to look. Wider than the cron gap, so a missed run is caught by the next one. */
 export const FOLLOWUP_LOOKBACK_HOURS = 3;
@@ -42,7 +43,7 @@ export async function sendPostClassFollowUps(env: Env, nowMs: number = Date.now(
         if (result.sent >= MAX_EVENTS_PER_RUN) break;
         const key = `followup:${booking.id}`;
         if (await env.STATE.get(key)) continue;
-        const evt = buildFollowUpEvent(session, booking);
+        const evt = buildFollowUpEvent(session, booking, await paymentExtra(env, session, booking.member.id));
         if (!evt) {
           result.skipped++;
           log('warn', 'followup_no_email', { sessionId: session.id, bookingId: booking.id });

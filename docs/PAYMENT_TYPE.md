@@ -1,6 +1,6 @@
-# Paid or free on session events (PROPOSAL for Rafa, not approved)
+# Paid or free on session events (names and rules APPROVED, built, payment properties off until the logs confirm)
 
-Asked by Haidar (2026-12-02). Names and definitions are Rafa's call. Nothing here is built except the discovery logging (`payment_shape` and `booking_seen`, deployed 2026-12-02).
+Asked by Haidar (2026-12-02). Names and rules approved (relayed by Haidar, 2026-12-02), with these changes: donation-based sessions are marked `donation`, membership bookings count as paid, `class_type` has the values below, and the class's list price is included where Momence gives it. Discovery logging (`payment_shape`, `booking_seen`) deployed 2026-12-02 07:04 UTC. The rest is built and tested (76 tests) behind the switch `PAYMENT_PROPS` (off), see "What is live".
 
 ## Properties to add
 
@@ -41,3 +41,28 @@ A friendlier label next to Momence's raw `session_type`: `fitness` becomes "clas
 ## How it will work
 
 Payment arrives first (about 11 seconds before the booking in real data). The Worker remembers each payment by member and session for a few days. When the booking or check-in arrives, it looks the payment up and adds the properties. Past events are not changed. Needs a deploy yes when built.
+
+## What was built
+
+- **`payment_type`:** `paid`, `free`, `donation` or `unknown`. Order of the rules: a session name containing "Donation" is `donation`; "Community |" sessions are `free`; otherwise the remembered payment decides (money, membership credit or ClassPass credit is `paid`; method `free` is `free`); with no payment found it is `unknown`.
+- **`payment_method`:** `card`, `membership`, `classpass`, `gift_card`, `cash_or_other`, `free` or `unknown`. If one booking used several methods the first in this order wins: card, membership, classpass, gift_card, cash_or_other, free.
+- **`amount_paid` and `payment_currency`:** the money paid for the transaction, set only when the transaction holds a single item (otherwise left out, never guessed). `0` for membership, ClassPass and free.
+- **`class_price`:** the unit price Momence records for the session item, excluding tax. Left out when it is zero or unknown, so a membership or ClassPass booking may have none. To be validated against the logs.
+- **`class_type`:** `class`, `community_event`, `workshop`, `sound_healing`, `kirtan` or `event`, from the session name. Keywords win over the prefix (so "Community | Vocal Sound Healing" is `sound_healing`). With no recognised prefix, Momence's `fitness` type is a class and anything else is an `event`. Private sessions currently fall into `event`.
+- **Where:** `payment_type`, `payment_method`, `amount_paid`, `payment_currency` and `class_price` go on `Session Booked`, `Session Checked In` and `Class Follow-up Due`. `class_type` goes on the same events and is always on.
+
+## What is live and what is not
+
+- `class_type` is added as soon as this is deployed.
+- Payments are remembered (KV key `pay:<memberId>:<sessionId>`, 90 days) and the extra price fields are logged from the first deploy.
+- The payment properties are added to events only when `PAYMENT_PROPS` is `"true"` in `wrangler.jsonc`. Keep it `"false"` until the `payment_shape` logs confirm the method mapping, then flip it with a deploy yes.
+
+## Real names checked against the rules (2026-12-02)
+
+Class | (Gentle Flow, Beginner Yoga, Black Lotus Vinyasa, Hatha, RA Vinyasa, Yin) and "Open shala for self practice" are `class`. "Community | Monk Meditation and Mantra Chanting" is `community_event`. "Event | Full Moon Ceremony" (a new "Event |" prefix) is `event`.
+
+## Open points
+
+1. The Momence name "Community | Monk Meditation and Mantra Chanting" has no "Donation" in it, so it is marked `free`, although the schedule calls it Donation-Based. Either rename it in Momence or give a list of names to treat as donation.
+2. Third-party passes (Urban Sports Club, Gympass, MyClubs) currently map to `cash_or_other`.
+3. Private sessions fall into `event`. A `private` value could be added.
