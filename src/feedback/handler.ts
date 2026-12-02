@@ -3,6 +3,7 @@ import { log } from '../lib/log';
 import { signFeedbackToken, verifyFeedbackToken } from '../lib/token';
 import { formPage, invalidPage, thanksPage } from './page';
 import { readAnswers } from './questions';
+import { writeOrQueue } from './sheets';
 import { hasSubmitted, loadMeta, saveRecord, type FeedbackMeta } from './store';
 
 /** How long a link works after the class ends. */
@@ -52,7 +53,9 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
       return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', error: 'Please answer at least one question.' }), 400);
     }
     const base: FeedbackMeta = meta ?? { firstName: null, sessionName: 'unknown', classType: 'unknown', teacherName: null, sessionStart: '', sessionEnd: null };
-    await saveRecord(env, { ...base, bookingId: p.b, sessionId: p.s, memberId: p.m, submittedAt: new Date(nowMs).toISOString(), answers });
+    const record = { ...base, bookingId: p.b, sessionId: p.s, memberId: p.m, submittedAt: new Date(nowMs).toISOString(), answers };
+    await saveRecord(env, record);
+    await writeOrQueue(env, record); // KV is the source of truth; a failed sheet write is retried by the cron
     log('info', 'feedback_submitted', { bookingId: p.b, sessionId: p.s, memberId: p.m, rated: Object.keys(answers.ratings).length });
     return html(thanksPage(base.firstName));
   }

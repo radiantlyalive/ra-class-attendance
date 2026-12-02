@@ -22,6 +22,12 @@ export interface Env {
   KLAVIYO_PRIVATE_KEY: string;
   /** Signs the private feedback links. Optional: without it no link is made and the form returns 404. */
   FEEDBACK_SIGNING_SECRET?: string;
+  /** Google service account key file contents (JSON). Optional: without it feedback stays in KV only. */
+  GOOGLE_SERVICE_ACCOUNT_JSON?: string;
+  /** Id of the Google Sheet that receives feedback rows (the long id in its URL). */
+  GOOGLE_SHEET_ID?: string;
+  /** Tab name for feedback rows. Defaults to Feedback. */
+  GOOGLE_SHEET_TAB?: string;
 }
 
 export const isTrue = (v: string | undefined): boolean => (v ?? '').toLowerCase() === 'true';

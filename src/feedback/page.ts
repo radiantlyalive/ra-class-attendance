@@ -5,7 +5,7 @@ const CSS = `
 *{box-sizing:border-box}
 body{margin:0;background:#FFFDEB;color:#5A162F;font-family:Helvetica,Arial,sans-serif;line-height:1.5}
 main{max-width:640px;margin:0 auto;padding:40px 16px 64px}
-.eyebrow{color:#EB9000;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;margin:0 0 8px}
+.eyebrow{color:#5A162F;letter-spacing:.14em;text-transform:uppercase;font-size:12px;font-weight:700;margin:0 0 8px}
 .rule{width:48px;height:3px;background:#EB9000;border:0;margin:0 0 24px}
 h1{font-family:Georgia,serif;font-weight:400;font-size:32px;line-height:1.2;margin:0 0 12px}
 p.lead{margin:0 0 28px;font-size:17px}

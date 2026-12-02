@@ -5,7 +5,8 @@ import { addToClassList } from '../klaviyo/lists';
 import { csvSet } from '../lib/text';
 import { paymentExtra, recordPayment } from './paymentprops';
 import { log } from '../lib/log';
-import { MomenceClient } from '../momence/client';
+import { MomenceClient, MomenceHttpError } from '../momence/client';
+import { UNKNOWN_SESSION_TYPE, type SessionInfo } from '../momence/shape';
 import type { ParsedWebhook } from '../momence/webhook';
 
 export type Outcome = 'sent' | 'dry_run' | 'skipped' | 'ignored' | 'cached';
@@ -21,14 +22,26 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
   // 1. Booking activity: event for every session type; per-class list only for checked-in classes.
   const sessionDef = SESSION_EVENTS[wh.event];
   if (sessionDef) {
-    const session = await momence.getSession(Number(p.sessionId));
+    const sessionId = Number(p.sessionId);
+    let session: SessionInfo;
+    let sessionLookup: Record<string, unknown> = {};
+    try {
+      session = await momence.getSession(sessionId);
+    } catch (e) {
+      // 403 or 404 never recovers on retry (seen on session-booking-cancelled for a removed session, 2026-12-02),
+      // so retrying would loop forever. Send the event with the ids only and flag it.
+      if (!(e instanceof MomenceHttpError) || (e.status !== 403 && e.status !== 404)) throw e;
+      log('warn', 'session_unavailable', { sessionId, event: wh.event, status: e.status });
+      session = { id: sessionId, name: 'Unavailable session', type: UNKNOWN_SESSION_TYPE, startsAt: '', endsAt: null, teacherName: null, locationName: null };
+      sessionLookup = { session_lookup: 'unavailable' };
+    }
     const member = await momence.getMember(Number(p[sessionDef.memberField]));
     if (wh.event === 'session-booked') {
       // Discovery log for payment_type (PLAN.md): ids and enum values only. Compared with payment_shape lines
       // to learn which bookings arrive with no payment message (free, membership, ClassPass).
       log('info', 'booking_seen', { sessionId: session.id, bookingId: p.sessionBookingId, targetMemberId: p.targetMemberId, payingMemberId: p.payingMemberId, sessionType: session.type });
     }
-    const evt = buildSessionEvent(wh, session, member, await paymentExtra(env, session, member.id));
+    const evt = buildSessionEvent(wh, session, member, { ...(await paymentExtra(env, session, member.id)), ...sessionLookup });
     if (!evt) {
       log('warn', 'no_email_for_member', { memberId: member.id, event: wh.event });
       return 'skipped';

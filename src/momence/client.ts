@@ -27,6 +27,13 @@ interface StoredToken {
 const TOKEN_KEY = 'momence:token';
 const SESSION_TTL_SECONDS = 7 * 24 * 3600;
 
+/** A non-2xx answer from Momence. The message keeps the old `momence_get_<status>:<path>` form. */
+export class MomenceHttpError extends Error {
+  constructor(readonly status: number, path: string) {
+    super(`momence_get_${status}:${path}`);
+  }
+}
+
 export class MomenceClient {
   constructor(private env: Env) {}
 
@@ -80,7 +87,7 @@ export class MomenceClient {
     for (let attempt = 0; attempt < 2; attempt++) {
       const res = await fetch(url, { headers: { Authorization: `Bearer ${await this.token(attempt > 0)}`, Accept: 'application/json' } });
       if (res.status === 401 && attempt === 0) continue; // refresh once
-      if (!res.ok) throw new Error(`momence_get_${res.status}:${path}`);
+      if (!res.ok) throw new MomenceHttpError(res.status, path);
       return res.json();
     }
     throw new Error(`momence_get_unauthorised:${path}`);

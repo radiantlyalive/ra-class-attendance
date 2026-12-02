@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-02): LIVE (`DRY_RUN="false"`). Typechecks, 85 tests pass. Current status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-02): LIVE (`DRY_RUN="false"`). Typechecks, 91 tests pass. Current status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 
@@ -45,7 +45,7 @@ Real timings seen on 2026-12-02: a booking arrived at the Worker and in Klaviyo 
 
 ## Feedback form
 
-The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback` (ratings plus two open questions). Answers are stored in KV (`feedback:<bookingId>`) with booking id, member id and first name. The spreadsheet connection is not built yet. Needs the secret `FEEDBACK_SIGNING_SECRET`. Details in `PLAN.md`.
+The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback` (ratings plus two open questions). Answers are stored in KV (`feedback:<bookingId>`) with booking id, member id and first name. Each answer is also appended as a row to a Google Sheet through the Sheets API (service account), retried by the cron if Google fails. Needs the secrets `FEEDBACK_SIGNING_SECRET`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`. Details in `PLAN.md`.
 
 ## What is sent to Klaviyo
 

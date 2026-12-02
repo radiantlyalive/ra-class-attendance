@@ -10,3 +10,6 @@ MOMENCE_WEBHOOK_SECRET=
 KLAVIYO_PRIVATE_KEY=
 # Signs the private feedback links. Any long random string. Optional until the feedback form goes live.
 FEEDBACK_SIGNING_SECRET=
+# Feedback spreadsheet (optional): the service account key file contents on one line, and the sheet id.
+GOOGLE_SERVICE_ACCOUNT_JSON=
+GOOGLE_SHEET_ID=

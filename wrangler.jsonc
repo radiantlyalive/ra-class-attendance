@@ -27,6 +27,8 @@
     // Payments are remembered either way. Keep "false" until the payment_shape logs confirm the method mapping.
     "PAYMENT_PROPS": "false",
     // Base URL for private feedback links (/feedback?t=...). Change if a custom domain is added.
-    "FEEDBACK_BASE_URL": "https://ra-class-attendance.muddy-recipe-77c7.workers.dev"
+    "FEEDBACK_BASE_URL": "https://ra-class-attendance.muddy-recipe-77c7.workers.dev",
+    // Tab name in the feedback Google Sheet (row 1 must hold the headers from src/feedback/sheets.ts).
+    "GOOGLE_SHEET_TAB": "Feedback"
   }
 }
