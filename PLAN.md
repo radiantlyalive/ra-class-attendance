@@ -187,7 +187,7 @@ Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`
 - Session type: from the webhook payload, else the sessions list, else `unknown` and not cached (`test/client.test.ts`).
 - Payment events: value, currency, unique id, no email skipped (`test/events.test.ts`).
 
-## Feedback form (built 2026-12-02, NOT deployed)
+## Feedback form (built 2026-12-02, DEPLOYED as version `98455f7b`, secret set)
 
 Requested by Haidar: a feedback form with a private link per person, on the Klaviyo event, one hour after the session ends, submissions recorded in a spreadsheet. Decided by Haidar: reuse `Class Follow-up Due` (no new event name), store in the Worker first and connect the spreadsheet later, record booking id, member id and first name (no email).
 
@@ -198,7 +198,7 @@ Requested by Haidar: a feedback form with a private link per person, on the Klav
 - **Spreadsheet (built, off until configured):** the Worker writes each submission to a Google Sheet with the Sheets API and a service account (`src/feedback/sheets.ts`). Secrets `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID`, var `GOOGLE_SHEET_TAB` (default `Feedback`). KV stays the source of truth: a failed write is queued (`fbpending:<id>`) and the 30-minute cron retries it; `fbsheet:<id>` marks a row as written, so no duplicates. Row 1 of the tab must hold the headers in `FEEDBACK_HEADERS`. The sheet must be shared with the service account email as Editor.
 - **Not built:** the flow email using `feedback_url` (the draft flow `SSy4dx` still points its button at the classes page), and Rafa's sign-off on the question wording.
 
-## Session lookup 403 fix (built 2026-12-02, NOT deployed)
+## Session lookup 403 fix (built and DEPLOYED 2026-12-02, version `98455f7b`)
 
 `session-booking-cancelled` for session 147736871 failed with `momence_get_403` on every delivery, Momence retried about every 5 minutes (7 failures in 4 hours). Fix: a 403 or 404 on the session lookup no longer fails the webhook. The Worker logs `session_unavailable` (ids only) and sends the event with the session id and `session_lookup: "unavailable"`. Other errors (5xx, network) still return 500 so Momence retries. Tests added.
 
