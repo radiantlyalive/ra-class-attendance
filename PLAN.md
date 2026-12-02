@@ -1,9 +1,15 @@
 # Plan: ra-class-attendance (Momence API v2 to Klaviyo Worker, Radiantly Alive)
 
 Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
-Deployed: dry run only (`DRY_RUN="true"`) at `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. KV namespace `STATE` created (id is in `wrangler.jsonc`). Secrets are not set yet.
 
-Status (2026-12-02): scaffold built, typechecks, 18 unit tests pass. Nothing is deployed. `DRY_RUN` is `"true"`. Phase 1 is in progress: the OpenAPI schema has been read (see "Schema findings" and "Conflicts found in the schema" below). `src/momence/shape.ts` now has exact types from the schema, and payment events are built (all in dry run, 32 tests pass).
+## Status (2026-12-02)
+
+- **Live:** deployed in dry run at `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. `DRY_RUN="true"`, `SIGNATURE_MODE="log"`, `AUTO_CREATE_LISTS="false"`, so nothing reaches Klaviyo.
+- **Cloudflare:** KV namespace `STATE` created (id in `wrangler.jsonc`). All six secrets are saved on the Worker (checked by name only): `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`.
+- **Momence:** OAuth client "Class Attendance" created (no redirect URI, the Worker uses the password grant). Outgoing webhook created for the Worker URL; it has no event picker, so Momence sends every event. The existing Anniversary booking clients and webhook belong to `ra-anniversary-booking`, a separate Worker, and are untouched.
+- **Klaviyo:** private key created with Events, Profiles and Lists at Full Access and everything else at No Access. No subscription access, by design.
+- **Code:** typechecks, 32 tests pass. `src/momence/shape.ts` has exact types from the OpenAPI schema, session `type` is resolved per C1, and payment events are built per C2.
+- **Not done:** no real webhook has been received yet, so G1, G2, G5 and G6 are open. `reconcile.ts` is not implemented. D1 to D5 are not decided.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -95,18 +101,21 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 
 Rule for every phase: write one thing, read it back, then continue. No deploy and no `DRY_RUN=false` without an explicit yes from Haidar or Rafa for that specific step.
 
-### Phase 0: repo and accounts (Haidar)
-- Create the GitHub repo, push this folder.
-- `npx wrangler kv namespace create STATE`, paste the id into `wrangler.jsonc`.
-- In Momence: create an OAuth client (Public API), a dedicated staff user (D3), and ask support to enable webhooks if missing.
-- Set secrets with `npx wrangler secret put` (names in `.dev.vars.example`). Never paste secrets into chat or code.
+### Phase 0: repo and accounts (Haidar) - DONE except D3
+- [x] GitHub repo created and pushed.
+- [x] KV namespace `STATE` created, id in `wrangler.jsonc`.
+- [x] Momence OAuth client created, webhooks available.
+- [x] Secrets saved in the Cloudflare dashboard (the session cannot use Haidar's terminal). Never paste secrets into chat or code.
+- [ ] D3: confirm the Momence staff user behind `MOMENCE_USERNAME`. It is not recorded which user was used. If it is a personal login, treat that as temporary until Rafa decides.
 
 ### Phase 1: close the gaps in dry run
-1. Deploy once with `DRY_RUN=true` (needs an explicit yes). Point a Momence outgoing webhook at `https://<worker>/webhooks/momence`.
-2. Capture real deliveries from the Worker logs. Close G1, G2.
-3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema read, G3 and G4 closed, G7 closed for payments, C1 and C2 built. Remaining: confirm on a real response.
-4. Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
-5. Check a check-in end to end in the logs: event body, list resolution, no errors.
+1. [x] Deployed once with `DRY_RUN=true` (explicit yes given). Momence outgoing webhook points at the Worker URL.
+2. [ ] Capture real deliveries from the Worker logs (`wrangler tail`). Close G1, G2. Needs a real class check-in and one payment.
+3. Fetch the OpenAPI schema, close G3, G4, G7. Replace `shape.ts` guesses with exact types and add tests built from real response samples. Progress: schema read, G3 and G4 closed, G7 closed for payments, C1 and C2 built. Remaining: confirm on a real response (needs the first real webhook).
+4. [ ] Close G5, G6 with one sessions call. Set `CLASS_SESSION_TYPES` accordingly.
+5. [ ] Check a check-in end to end in the logs: event body, list resolution, no errors.
+6. [ ] Check whether the session webhooks carry `type` (C1). If not, every first check-in of a session costs one extra list call.
+7. [ ] Decide `SIGNATURE_MODE`: once the signature format is confirmed (G1), set it to `enforce` (needs an explicit yes).
 
 ### Phase 2: Klaviyo go-live
 1. Rafa signs off D1, D2, D4.
@@ -122,6 +131,22 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 ### Phase 4: Klaviyo build (separate task, uses the Klaviyo connector)
 - Segments, for example "Checked in to RA Vinyasa, last 90 days".
 - Flows triggered on the real metric, per `ra-klaviyo-event-flow-launch` rules. Remember flows only fire on new events.
+
+## Next steps
+
+Haidar:
+1. Do a real class check-in in Momence (ideally two different classes) and one payment. Tell Claude the time and the class names.
+2. Ask Rafa for D3 and confirm which staff user is in `MOMENCE_USERNAME`.
+3. Ask Rafa for D1, D2, D4 and D5 (needed before go-live, not before the test).
+
+Claude, after the test (dry run only):
+1. Read the Worker logs. Close G1 and G2. Capture one real sample of each event type and add tests built from them.
+2. Close G5 and G6 with one `GET /host/sessions` call. Set `CLASS_SESSION_TYPES`.
+3. Check the check-in end to end: event body, class list resolution, no errors, no emails or names in logs.
+4. Propose `SIGNATURE_MODE=enforce` and ask for an explicit yes.
+5. Update the gaps table and this plan, then commit.
+
+Not before the above, and each needing an explicit yes: seed class-list mappings (D2), set `DRY_RUN=false` (phase 2), build the reconcile cron (phase 3).
 
 ## Test matrix (extend in phase 1)
 
