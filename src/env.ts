@@ -1,0 +1,21 @@
+export interface Env {
+  STATE: KVNamespace;
+
+  // vars (wrangler.jsonc)
+  MOMENCE_BASE_URL: string;
+  KLAVIYO_REVISION: string;
+  DRY_RUN: string;
+  CLASS_SESSION_TYPES: string;
+  AUTO_CREATE_LISTS: string;
+  SIGNATURE_MODE: string;
+
+  // secrets (wrangler secret put)
+  MOMENCE_CLIENT_ID: string;
+  MOMENCE_CLIENT_SECRET: string;
+  MOMENCE_USERNAME: string;
+  MOMENCE_PASSWORD: string;
+  MOMENCE_WEBHOOK_SECRET: string;
+  KLAVIYO_PRIVATE_KEY: string;
+}
+
+export const isTrue = (v: string | undefined): boolean => (v ?? '').toLowerCase() === 'true';
