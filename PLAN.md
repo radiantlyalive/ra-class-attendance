@@ -9,7 +9,9 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 - **Momence:** OAuth client "Class Attendance" created (no redirect URI, the Worker uses the password grant). Outgoing webhook created for the Worker URL; it has no event picker, so Momence sends every event. The existing Anniversary booking clients and webhook belong to `ra-anniversary-booking`, a separate Worker, and are untouched.
 - **Klaviyo:** private key created with Events, Profiles and Lists at Full Access and everything else at No Access. No subscription access, by design.
 - **Code:** typechecks, 32 tests pass. `src/momence/shape.ts` has exact types from the OpenAPI schema, session `type` is resolved per C1, and payment events are built per C2.
-- **Not done:** no real webhook has been received yet, so G1, G2, G5 and G6 are open. `reconcile.ts` is not implemented. D1 to D5 are not decided.
+- **Real traffic seen (2026-12-02):** real check-ins, bookings, a cancellation, a payment and a member profile update all arrived and were processed in dry run with no errors. A booking of "Community | Monk Meditation and Mantra Chanting" at 12:06 Bali time produced `member-assigned` and `session-booked`. Check-ins of class sessions reached the list step and were skipped because no list is mapped (D2). `Payment Succeeded` was built from a real payment lookup. Session type resolved with no `session_type_unresolved` warnings (C1 works on real data).
+- **Still open:** G1 (signature scheme is wrong, see gaps table), G5 and G8 partly. `reconcile.ts` is not implemented. D1 to D5 are not decided.
+- **Small known issue:** `member-assigned` logs `outcome: sent` in dry run even though nothing was sent (cosmetic). `reconcile.ts` is not implemented. D1 to D5 are not decided.
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -74,14 +76,14 @@ Source: https://static.momence.com/schema/api-v2-schema.yaml (OpenAPI 3.0.0, 222
 
 | # | Gap | How to close it |
 |---|-----|-----------------|
-| G1 | Signature details: HMAC key, encoding, exact signed bytes. The code assumes HMAC-SHA256 of the inner payload string keyed with the webhook secret, hex or base64. | Capture one real webhook (phase 1) and test. Then set `SIGNATURE_MODE` to `enforce`. |
-| G2 | Event name format: docs show both `session.booked` and `session-booked`. | The code accepts both. Confirm from a real delivery. |
+| G1 | Signature details: HMAC key, encoding, exact signed bytes. | **Open, observed 2026-12-02.** Every real delivery passes the `x-webhook-secret` check but logs `signature_mismatch_logged_only`, so the assumed scheme (HMAC-SHA256 of the inner payload string, hex or base64) is wrong. The shared-secret header already authenticates requests. Next: add a diagnostic that tries candidate schemes and logs only which one matched, deploy it (needs a yes), then set `SIGNATURE_MODE=enforce` once one matches. |
+| G2 | Event name format: docs show both `session.booked` and `session-booked`. | **Partly closed.** Logs show `session-booked`, `session-booking-cancelled`, `session-booking-checked-in`, `member-assigned`, `payment-transaction-succeeded`. These are logged after normalisation, so the raw format is not confirmed. The code accepts both, so it works either way. |
 | G3 | Response shapes for session detail, member, bookings. `src/momence/shape.ts` guesses defensively. | **Closed by schema.** `shape.ts` has exact types and `test/shape.test.ts` uses the schema examples. Confirm on one real response. Session `type` handled per C1. |
 | G4 | How a booking shows "checked in". Needed by the cron reconcile. | **Closed by schema:** `checkedIn: boolean`, with `cancelledAt` nullable. Confirm on a real response during phase 1. |
-| G5 | Is session type `fitness` what Momence calls a "Class"? | `GET /host/sessions?types=fitness` and compare with "Class \| RA Vinyasa" on the dashboard. |
-| G6 | Does `session.name` include the "Class \|" prefix? Affects the list name and the class-name key. | Same call as G5. |
+| G5 | Is session type `fitness` what Momence calls a "Class"? | **Supported, not closed.** "Class \| Hatha" and "Class \| Black Lotus Vinyasa" are both `fitness`. "Community \| Monk Meditation and Mantra Chanting" is `special-event-new`, so it never reaches a class list. Close with the full sessions list (needs Momence API access from a place that holds the credentials). |
+| G6 | Does `session.name` include the "Class \|" prefix? | **Closed: yes.** Names include the prefix ("Class \| Hatha"), so the list name and the `classlist:<slug>` key would too ("class-hatha"). Whether the prefix is kept or stripped is a decision for Rafa (D2). |
 | G7 | No member lookup by email found, and no payment-transaction lookup. | **Payment lookup closed by schema** (see C2) and payment events are built. Member lookup by email is still unconfirmed, and is not needed by the Worker today. |
-| G8 | Webhook retry policy, timeout, expected response code. Rate limits (docs only mention report limits). | Ask Momence support or observe. |
+| G8 | Webhook retry policy, timeout, expected response code. | **Partly observed.** While the secret was missing, rejected deliveries came back about once a minute for several minutes and were accepted once the secret was set, so Momence appears to retry non-2xx responses roughly every minute. Limit and total window unknown. Rate limits still unknown. |
 | G9 | Klaviyo API revision. `2025-10-15` is set; a newer one may exist. | Check Klaviyo API docs and update `KLAVIYO_REVISION`. |
 
 ## Conflicts found in the schema (decided by Haidar, 2026-12-02)

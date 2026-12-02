@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events, profile updates and per-class lists, so segments and flows can be built from real attendance data.
 
-Status: deployed in dry run (`DRY_RUN="true"`, nothing reaches Klaviyo). Typechecks, 32 tests pass. Waiting on the first real Momence webhook to close the open gaps. Current status and next steps are at the top and bottom of `PLAN.md`.
+Status: deployed in dry run (`DRY_RUN="true"`, nothing reaches Klaviyo). Typechecks, 32 tests pass. Real Momence webhooks are arriving and processing in dry run; signature scheme (G1) is the main open item. Current status and next steps are at the top and bottom of `PLAN.md`.
 
 ## Where things are
 
