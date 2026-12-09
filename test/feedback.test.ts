@@ -59,13 +59,20 @@ describe('buildFeedbackUrl', () => {
 describe('feedback form', () => {
   it('shows the form with first name and class, and rejects a bad link', async () => {
     const e = env();
-    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class', teacherName: 'Niko K', sessionStart: 's', sessionEnd: 'e' });
+    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class', teacherName: 'Niko K', sessionStart: '2026-12-02T01:00:00Z', sessionEnd: 'e' });
     const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
     const res = await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW);
     const html = await res.text();
     expect(res.status).toBe(200);
     expect(html).toContain('Anna');
-    expect(html).toContain('Class | Hatha');
+    // Class name without the Momence prefix, teacher and Bali start time on the card, and in the questions.
+    expect(html).toContain('<p class="cn">Hatha</p>');
+    expect(html).toContain('with Niko K');
+    expect(html).toContain('09:00');
+    expect(html).toContain('How was Hatha?');
+    expect(html).toContain('How was Niko K?');
+    expect(html).toContain('What would you like to say to Niko K?');
+    expect(html).not.toContain('Class | Hatha');
     expect(html).not.toContain('—');
     expect((await handleFeedback(new Request('https://x/feedback?t=bad'), e, NOW)).status).toBe(400);
   });
@@ -120,5 +127,17 @@ describe('test link', () => {
   });
   it('is off without the admin secret', async () => {
     expect((await handleTestLink(new Request('https://x/feedback/test-link?key='), env(), NOW)).status).toBe(404);
+  });
+});
+
+describe('form without a teacher', () => {
+  it('falls back to "your teacher" and leaves the teacher line out', async () => {
+    const e = env();
+    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Community | Monk Meditation', classType: 'community_event', teacherName: null, sessionStart: '', sessionEnd: null });
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    const html = await (await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW)).text();
+    expect(html).toContain('How was your teacher?');
+    expect(html).toContain('How was Monk Meditation?');
+    expect(html).not.toContain('with ');
   });
 });

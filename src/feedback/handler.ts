@@ -38,7 +38,7 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
     if (!p) return html(invalidPage(), 400);
     const meta = await loadMeta(env, p.b);
     if (await hasSubmitted(env, p.b)) return html(thanksPage(meta?.firstName ?? null, true));
-    return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class' }));
+    return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', teacherName: meta?.teacherName ?? null, sessionStart: meta?.sessionStart ?? null }));
   }
 
   if (request.method === 'POST') {
@@ -50,7 +50,7 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
     if (await hasSubmitted(env, p.b)) return html(thanksPage(meta?.firstName ?? null, true));
     const answers = readAnswers(form);
     if (!answers) {
-      return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', error: 'Please answer at least one question.' }), 400);
+      return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', teacherName: meta?.teacherName ?? null, sessionStart: meta?.sessionStart ?? null, error: 'Please answer at least one question.' }), 400);
     }
     const base: FeedbackMeta = meta ?? { firstName: null, sessionName: 'unknown', classType: 'unknown', teacherName: null, sessionStart: '', sessionEnd: null };
     const record = { ...base, bookingId: p.b, sessionId: p.s, memberId: p.m, submittedAt: new Date(nowMs).toISOString(), answers };

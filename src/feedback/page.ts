@@ -1,4 +1,4 @@
-import { OPEN, RATINGS } from './questions';
+import { displayClassName, fillQuestion, OPEN, RATINGS } from './questions';
 
 // RA palette only: Cream page, Soft Linen cards, Plum text, Crimson actions, Amber rule lines, White form fields.
 const CSS = `
@@ -22,6 +22,9 @@ label.open{display:block;font-weight:700;margin:0 0 8px}
 textarea{width:100%;min-height:96px;padding:12px;background:#FFFFFF;color:#5A162F;border:1px solid #5A162F;border-radius:8px;font:inherit}
 button{display:block;width:100%;margin-top:24px;padding:16px;background:#9B1823;color:#FFFDEB;border:0;border-radius:8px;font:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .note{font-size:13px;margin-top:16px}
+.card{background:#F5F0E8;border-left:4px solid #EB9000;padding:16px 20px;margin:0 0 24px;border-radius:4px}
+.card p{margin:0}
+.card .cn{font-family:Georgia,serif;font-size:22px;line-height:1.3}
 .err{background:#EDE5D5;border-left:4px solid #9B1823;padding:12px 16px;margin-bottom:20px;border-radius:4px}
 `;
 
@@ -32,20 +35,30 @@ function shell(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>${body}</main></body></html>`;
 }
 
-export function formPage(opts: { token: string; firstName: string | null; sessionName: string; error?: string }): string {
+/** "Wed, 3 Dec, 09:00" in Bali time, or null when the date is missing. */
+function baliWhen(iso: string | null | undefined): string | null {
+  const d = iso ? new Date(iso) : null;
+  if (!d || Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+}
+
+export function formPage(opts: { token: string; firstName: string | null; sessionName: string; teacherName?: string | null; sessionStart?: string | null; error?: string }): string {
+  const teacher = opts.teacherName?.trim() || null;
+  const when = baliWhen(opts.sessionStart);
+  const card = `<div class="card"><p class="cn">${esc(displayClassName(opts.sessionName))}</p><p>${[teacher ? `with ${esc(teacher)}` : '', when ? esc(when) : ''].filter(Boolean).join(' &middot; ')}</p></div>`;
   const hello = opts.firstName ? `Thank you, ${esc(opts.firstName)}` : 'Thank you for joining us';
   const ratings = RATINGS.map(
     (q) =>
-      `<fieldset><legend>${esc(q.label)}</legend><div class="scale">${[1, 2, 3, 4, 5]
+      `<fieldset><legend>${esc(fillQuestion(q.label, teacher, opts.sessionName))}</legend><div class="scale">${[1, 2, 3, 4, 5]
         .map((n) => `<label><input type="radio" name="${q.key}" value="${n}"><span>${n}</span></label>`)
         .join('')}</div><div class="ends"><span>${esc(q.low)}</span><span>${esc(q.high)}</span></div></fieldset>`,
   ).join('');
   const open = OPEN.map(
-    (q) => `<fieldset><label class="open" for="${q.key}">${esc(q.label)}</label><textarea id="${q.key}" name="${q.key}" maxlength="2000"></textarea></fieldset>`,
+    (q) => `<fieldset><label class="open" for="${q.key}">${esc(fillQuestion(q.label, teacher, opts.sessionName))}</label><textarea id="${q.key}" name="${q.key}" maxlength="2000"></textarea></fieldset>`,
   ).join('');
   return shell(
     'Tell us how it was',
-    `<p class="eyebrow">Radiantly Alive</p><hr class="rule"><h1>${hello}</h1><p class="lead">You joined ${esc(opts.sessionName)}. Two minutes, every question is optional, and your answers go straight to our team.</p>${
+    `<p class="eyebrow">Radiantly Alive</p><hr class="rule"><h1>${hello}</h1><p class="lead">Two minutes, every question is optional, and your answers go straight to our team.</p>${card}${
       opts.error ? `<div class="err">${esc(opts.error)}</div>` : ''
     }<form method="post" action="/feedback"><input type="hidden" name="t" value="${esc(opts.token)}">${ratings}${open}<button type="submit">Send feedback</button></form><p class="note">1 is the lowest, 5 is the highest.</p>`,
   );
