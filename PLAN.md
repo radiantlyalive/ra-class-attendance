@@ -212,3 +212,7 @@ Requested by Haidar: a feedback form with a private link per person, on the Klav
 ## Feedback form: class and teacher shown (built and DEPLOYED 2026-12-09, version `413c6179`)
 
 Requested by Haidar: the form must name the teacher and the class the person joined. Built: a card at the top with the class name (Momence prefix such as `Class |` dropped for display only), the teacher and the start time in Bali time. The questions use the names: "How was RA Vinyasa?", "How was <teacher>?", "How was the way <teacher> taught ...", "What would you like to say to <teacher>?". With no teacher on the session the form says "your teacher". Stored records and sheet rows are unchanged. 94 tests pass. Rafa still to confirm the question wording.
+
+## Post-class flow LIVE (2026-12-09, 07:32 UTC, approved by Haidar)
+
+Flow `SSy4dx` "RA Post-Class Thank You" and its email action are `live`, read back from Klaviyo. Trigger: `Class Follow-up Due` (metric `UcvpLm`), no filter. One email per person per day (re-entry 1 day). The email is a marketing email (transactional off), so only subscribed profiles receive it. The button uses `feedback_url`, with the classes page as fallback. Flows fire only on new events, so nothing is sent for earlier events. Rafa's sign-off on the question wording was still pending when it went live (Haidar's call). Open: the preview text still says "Reply and tell us. We would like to hear it." although the reply line was removed from the body (copy approved by Rafa, not changed by me).
