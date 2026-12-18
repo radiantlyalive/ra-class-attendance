@@ -88,3 +88,52 @@ describe('feedback sheet', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+
+describe('feedback sheet through the Apps Script web app', () => {
+  const hook = async (): Promise<Env> => ({ ...env(await serviceAccountJson()), GOOGLE_SERVICE_ACCOUNT_JSON: undefined, GOOGLE_SHEET_ID: undefined, SHEET_WEBHOOK_URL: 'https://script.example/exec', SHEET_WEBHOOK_KEY: 'pw' }) as Env;
+
+  function stubHook(answer: { status?: number; body: unknown }) {
+    const calls: { url: string; body: any }[] = [];
+    vi.stubGlobal('fetch', async (input: any, init?: RequestInit) => {
+      calls.push({ url: String(input), body: JSON.parse(String(init?.body)) });
+      return new Response(JSON.stringify(answer.body), { status: answer.status ?? 200 });
+    });
+    return calls;
+  }
+
+  it('posts one row with the shared key and marks it written', async () => {
+    const e = await hook();
+    const calls = stubHook({ body: { ok: true, added: 1 } });
+    expect((await submit(e)).status).toBe(200);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://script.example/exec');
+    expect(calls[0].body.key).toBe('pw');
+    expect(calls[0].body.values[0][1]).toBe(7);
+    expect(await (e.STATE as any).get('fbsheet:7')).toBe('1');
+    expect(await (e.STATE as any).get('fbpending:7')).toBeNull();
+  });
+
+  it('queues a retry when the script refuses or Google fails, and the cron writes it once', async () => {
+    const e = await hook();
+    stubHook({ body: { ok: false, error: 'unauthorized' } });
+    expect((await submit(e)).status).toBe(200);
+    expect(await (e.STATE as any).get('feedback:7')).not.toBeNull();
+    expect(await (e.STATE as any).get('fbpending:7')).toBe('1');
+    expect(await flushPendingFeedback(e)).toEqual({ written: 0, failed: 1 });
+
+    const calls = stubHook({ body: { ok: true, added: 1 } });
+    expect(await flushPendingFeedback(e)).toEqual({ written: 1, failed: 0 });
+    expect(calls).toHaveLength(1);
+    expect(await (e.STATE as any).get('fbpending:7')).toBeNull();
+    stubHook({ status: 500, body: {} });
+    expect(await flushPendingFeedback(e)).toEqual({ written: 0, failed: 0 });
+  });
+
+  it('is preferred over the Google key and needs both secrets', async () => {
+    const e = { ...(await hook()), SHEET_WEBHOOK_KEY: undefined } as Env;
+    const calls = stubGoogle(200);
+    expect((await submit(e)).status).toBe(200);
+    expect(calls).toHaveLength(0); // neither transport is configured
+  });
+});

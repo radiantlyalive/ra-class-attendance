@@ -109,7 +109,7 @@ stateDiagram-v2
 
 ## Feedback form
 
-The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback`. It shows the class, the teacher and the start time, seven 1 to 5 ratings and two open questions (wording in `src/feedback/questions.ts`). The link is signed, holds ids only and works for 14 days. One answer per booking, saved in KV as `feedback:<bookingId>` with booking id, member id and first name. The Google Sheet is filled by hand: ask Claude to "update the sheet". The Worker's own sheet writer (`src/feedback/sheets.ts`) is built but OFF until the secrets `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` exist, and Google currently blocks creating that key. Test only: `/feedback/test-link?key=<FEEDBACK_ADMIN_SECRET>` opens the form for a fake booking. Details in `docs/JOURNEY.md` and `PLAN.md`.
+The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback`. It shows the class, the teacher and the start time, seven 1 to 5 ratings and two open questions (wording in `src/feedback/questions.ts`). The link is signed, holds ids only and works for 14 days. One answer per booking, saved in KV as `feedback:<bookingId>` with booking id, member id and first name. The Google Sheet is filled by hand: ask Claude to "update the sheet". The Worker's own sheet writer (`src/feedback/sheets.ts`) posts each answer to a Google Apps Script web app (`apps-script/Code.gs`, setup in `docs/SHEET_APPS_SCRIPT.md`, no Google key needed). It is OFF until the secrets `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_KEY` exist. The Sheets API route is also in the code but Google blocks the key it needs. Test only: `/feedback/test-link?key=<FEEDBACK_ADMIN_SECRET>` opens the form for a fake booking. Details in `docs/JOURNEY.md` and `PLAN.md`.
 
 ## What is sent to Klaviyo
 
@@ -153,6 +153,7 @@ Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Setti
 | `PLAN.md` | Status, verified API facts, open gaps, decisions, phases, next steps. Start here. |
 | `docs/JOURNEY.md` | The guest journey, the production flow with timings, and everything inside the Worker, as it runs today. |
 | `docs/RECEPTION_EMAIL_CHECK.md` | One page for reception: check new guests' emails and fix the bounced list. |
+| `docs/SHEET_APPS_SCRIPT.md`, `apps-script/Code.gs` | The Apps Script that lets the Worker add feedback rows to the sheet without a Google key. |
 | `docs/FEEDBACK_PLAYBOOK.md` | How to get more guests to answer: baseline numbers, what changed, what teachers say, how to read results. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
 | `docs/EVENT_MAP.md` | Klaviyo event names and properties (decision D1, approved by Rafa). |

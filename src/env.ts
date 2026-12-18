@@ -24,6 +24,10 @@ export interface Env {
   FEEDBACK_SIGNING_SECRET?: string;
   /** Test only: opens /feedback/test-link. Set while testing, then delete. */
   FEEDBACK_ADMIN_SECRET?: string;
+  /** Apps Script web app address that adds feedback rows to the sheet (no Google key needed). Optional. */
+  SHEET_WEBHOOK_URL?: string;
+  /** Shared password the Apps Script checks. Set the same value in the script properties as SHEET_KEY. */
+  SHEET_WEBHOOK_KEY?: string;
   /** Google service account key file contents (JSON). Optional: without it feedback stays in KV only. */
   GOOGLE_SERVICE_ACCOUNT_JSON?: string;
   /** Id of the Google Sheet that receives feedback rows (the long id in its URL). */

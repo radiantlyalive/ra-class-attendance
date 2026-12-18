@@ -4,9 +4,12 @@ import { toBaliIso } from '../lib/text';
 import { OPEN, RATINGS } from './questions';
 import type { FeedbackRecord } from './store';
 
-// Appends feedback rows to a Google Sheet with the Sheets API, using a service account.
-// Secrets: GOOGLE_SERVICE_ACCOUNT_JSON (the whole key file) and GOOGLE_SHEET_ID. Optional var GOOGLE_SHEET_TAB (default "Feedback").
-// The sheet must be shared with the service account's email (Editor). Never logs answers or names.
+// Writes feedback rows to the Google Sheet. Two ways, the first one that is configured wins:
+// 1. Apps Script web app (no key needed): secrets SHEET_WEBHOOK_URL and SHEET_WEBHOOK_KEY. The script is in apps-script/Code.gs
+//    and docs/SHEET_APPS_SCRIPT.md. It adds the row and ignores a booking id that is already in the sheet.
+// 2. Sheets API with a service account: secrets GOOGLE_SERVICE_ACCOUNT_JSON and GOOGLE_SHEET_ID, optional var GOOGLE_SHEET_TAB.
+//    Blocked in this organisation by Google policy, kept for other setups.
+// Never logs answers or names.
 
 const SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const TOKEN_KEY = 'google:token';
@@ -28,8 +31,23 @@ export function rowFor(r: FeedbackRecord): (string | number)[] {
   ];
 }
 
+const webhookConfigured = (env: Env): boolean => Boolean(env.SHEET_WEBHOOK_URL && env.SHEET_WEBHOOK_KEY);
+
 export function sheetsConfigured(env: Env): boolean {
-  return Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
+  return webhookConfigured(env) || Boolean(env.GOOGLE_SERVICE_ACCOUNT_JSON && env.GOOGLE_SHEET_ID);
+}
+
+/** Apps Script web app. The script answers {"ok":true,...} after a redirect, which fetch follows. The key travels in the body. */
+async function appendViaWebhook(env: Env, record: FeedbackRecord): Promise<void> {
+  const res = await fetch(env.SHEET_WEBHOOK_URL!, {
+    method: 'POST',
+    headers: { 'content-type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: env.SHEET_WEBHOOK_KEY, values: [rowFor(record)] }),
+    redirect: 'follow',
+  });
+  if (!res.ok) throw new Error(`sheet_webhook_${res.status}`);
+  const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
+  if (!body?.ok) throw new Error('sheet_webhook_rejected');
 }
 
 const b64url = (bytes: Uint8Array | string): string => {
@@ -63,6 +81,7 @@ async function accessToken(env: Env, nowMs: number): Promise<string> {
 
 /** Appends one row. Throws on failure so the caller can queue a retry. */
 export async function appendFeedbackRow(env: Env, record: FeedbackRecord, nowMs: number = Date.now()): Promise<void> {
+  if (webhookConfigured(env)) return appendViaWebhook(env, record);
   const token = await accessToken(env, nowMs);
   const tab = env.GOOGLE_SHEET_TAB || 'Feedback';
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(env.GOOGLE_SHEET_ID!)}/values/${encodeURIComponent(`${tab}!A1`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`;
