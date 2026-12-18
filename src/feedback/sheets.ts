@@ -46,8 +46,9 @@ async function appendViaWebhook(env: Env, record: FeedbackRecord): Promise<void>
     redirect: 'follow',
   });
   if (!res.ok) throw new Error(`sheet_webhook_${res.status}`);
-  const body = (await res.json().catch(() => null)) as { ok?: boolean } | null;
-  if (!body?.ok) throw new Error('sheet_webhook_rejected');
+  const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+  // The script's own reason (for example "unauthorized" or "tab not found") is safe to log: it holds no guest data.
+  if (!body?.ok) throw new Error(`sheet_webhook_rejected:${String(body?.error ?? 'no_json_reply').slice(0, 60)}`);
 }
 
 const b64url = (bytes: Uint8Array | string): string => {
