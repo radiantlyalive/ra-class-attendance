@@ -6,18 +6,33 @@ Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `413c6179`. Typech
 
 ## How it works
 
-```
-Momence outgoing webhook  ->  Worker /webhooks/momence
-   verify x-webhook-secret, ignore repeats (KV), look up session and member in the Momence API
-   -> Klaviyo: event on the person's profile (and a profile create or update)
+```mermaid
+flowchart TB
+    subgraph A["Booking, class and check-in"]
+        direction LR
+        G([Guest]) -->|books, pays, attends| M["Momence"]
+        M -->|outgoing webhooks| W["Worker<br/>/webhooks/momence"]
+        W -->|reads session and member| M
+        W -->|events and profile updates| K["Klaviyo"]
+        G -.->|booking triggers| F["Klaviyo form TnVzv8"]
+        F -.->|subscribes the guest| K
+    end
 
-Cron, every 30 minutes    ->  Worker followup job
-   sessions that ended 60 minutes to 3 hours ago, each checked-in booking
-   -> Klaviyo: "Class Follow-up Due" event with a private feedback_url (the post-class email flow triggers on it)
+    subgraph B["After class: follow-up, feedback, sheet"]
+        direction LR
+        CR["Worker cron<br/>every 30 min"] -->|Class Follow-up Due<br/>with feedback_url| K2["Klaviyo"]
+        K2 --> FL["Flow SSy4dx"]
+        FL -->|email| G2([Guest])
+        G2 -->|opens link, sends answers| FB["Worker<br/>/feedback"]
+        FB -->|saves| KV[("KV STATE")]
+        C["Claude<br/>on request"] -->|reads answers| KV
+        C -->|appends rows| S[("Google Sheet<br/>RA Feedback")]
+    end
 
-Guest taps the email button  ->  Worker /feedback?t=<token>  (form), POST /feedback (saves the answer in KV)
-Claude, on request           ->  copies stored answers into the Google Sheet "RA Feedback"
+    A --> B
 ```
+
+Solid arrows are things this Worker does or that run on a schedule. Dotted arrows are done by Klaviyo, not by this Worker. The Worker never subscribes anyone.
 
 Webhooks carry ids only, so the Worker calls the Momence API for the class name, type and the person's email. If anything fails it returns 500 and Momence retries. Klaviyo `unique_id` values (`<event>:<bookingId>`) make retries harmless.
 
@@ -39,15 +54,58 @@ Status key: **LIVE** = running now. **MANUAL** = done by a person or by Claude o
 | 10. Other activity | Cancellations, no-shows (about 2 hours after class ends), membership changes and payments are sent as events too. | This Worker | LIVE |
 | 11. Segments and class lists | Per-class segments from the events, and class lists. | Klaviyo | NOT BUILT (lists deferred) |
 
-```
-Book -> [Momence webhooks] -> Worker -> Klaviyo events (Session Booked, Payment Succeeded)
-                                     \-> (separate) Klaviyo form subscribes the person
-Check in -> Worker -> Session Checked In
-Class ends -> cron every 30 min -> Class Follow-up Due (+ feedback_url) -> flow SSy4dx (LIVE) -> email
-Email button -> Worker /feedback -> answer saved in KV -> Google Sheet (manual copy by Claude)
+```mermaid
+sequenceDiagram
+    autonumber
+    actor G as Guest
+    participant M as Momence
+    participant W as Worker
+    participant K as Klaviyo
+    participant S as Google Sheet
+
+    G->>M: Books a class (and pays)
+    M->>W: member-assigned, session-booked, payment webhooks
+    W->>M: Reads session and member
+    W->>K: Profile update, Session Booked, Payment Succeeded
+    K-->>G: Form TnVzv8 subscribes the guest (2 to 8 s)
+    G->>M: Attends, staff check in
+    M->>W: session-booking-checked-in
+    W->>K: Session Checked In
+    Note over W: Class ends. Cron runs every 30 min.
+    W->>K: Class Follow-up Due with feedback_url (60 to 90 min after class)
+    K->>G: Email "How do you feel after class?"
+    G->>W: Taps "Tell us how it was", opens /feedback
+    G->>W: Sends ratings and comments
+    W->>W: Saves the answer in KV
+    W-->>S: Claude copies new answers on request
 ```
 
+
 Real timings: a booking arrives at the Worker and in Klaviyo within about a second, the form subscribes the person 2 to 8 seconds later, and the follow-up email arrives within about a minute of the cron run that sends the event, so 60 to 90 minutes after class.
+
+```mermaid
+flowchart LR
+    A["Booking<br/>t = 0"] --> B["Event in Klaviyo<br/>about 1 s"]
+    B --> C["Guest subscribed by the form<br/>2 to 8 s"]
+    C --> D["Class and check-in"]
+    D --> E["Class ends"]
+    E --> F["+60 min<br/>event becomes due"]
+    F --> G["Next cron run at :00 or :30<br/>Worker sends the event"]
+    G --> H["Within about 1 min<br/>email arrives"]
+    H --> I["Feedback link works<br/>14 days after class"]
+```
+
+The feedback link goes through these states:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Issued: follow-up event sent with feedback_url
+    Issued --> Answered: guest submits at least one answer
+    Issued --> Expired: 14 days after class end
+    Answered --> Answered: link reopened, shows "We already have your feedback"
+    Expired --> [*]
+    Answered --> [*]
+```
 
 ## Feedback form
 
