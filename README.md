@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `f3967c48`. Typechecks, 100 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `7fbe1a35`. Typechecks, 100 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 
@@ -109,7 +109,7 @@ stateDiagram-v2
 
 ## Feedback form
 
-The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback`. It shows the class, the teacher and the start time, seven 1 to 5 ratings and two open questions (wording in `src/feedback/questions.ts`). The link is signed, holds ids only and works for 14 days. One answer per booking, saved in KV as `feedback:<bookingId>` with booking id, member id and first name. The Google Sheet is filled by hand: ask Claude to "update the sheet". The Worker's own sheet writer (`src/feedback/sheets.ts`) posts each answer to a Google Apps Script web app (`apps-script/Code.gs`, setup in `docs/SHEET_APPS_SCRIPT.md`, no Google key needed). It is OFF until the secrets `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_KEY` exist. The Sheets API route is also in the code but Google blocks the key it needs. Test only: `/feedback/test-link?key=<FEEDBACK_ADMIN_SECRET>` opens the form for a fake booking. Details in `docs/JOURNEY.md` and `PLAN.md`.
+The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback`. It shows the class, the teacher and the start time, seven 1 to 5 ratings and two open questions (wording in `src/feedback/questions.ts`). The link is signed, holds ids only and works for 14 days. One answer per booking, saved in KV as `feedback:<bookingId>` with booking id, member id and first name. The Google Sheet is filled by hand: ask Claude to "update the sheet". The Worker's own sheet writer (`src/feedback/sheets.ts`) posts each answer to a Google Apps Script web app (`apps-script/Code.gs`, setup in `docs/SHEET_APPS_SCRIPT.md`, no Google key needed). It is ON (secrets `SHEET_WEBHOOK_URL` and `SHEET_WEBHOOK_KEY` are set, tested 2026-12-18). The Sheets API route is also in the code but Google blocks the key it needs. Test only: `/feedback/test-link?key=<FEEDBACK_ADMIN_SECRET>` opens the form for a fake booking. Details in `docs/JOURNEY.md` and `PLAN.md`.
 
 ## What is sent to Klaviyo
 
