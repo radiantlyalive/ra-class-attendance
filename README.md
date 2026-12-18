@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `413c6179`. Typechecks, 94 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `413c6179`. Typechecks, 100 tests pass (payment matching added in the repo, not deployed yet). The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 
@@ -47,7 +47,7 @@ Status key: **LIVE** = running now. **MANUAL** = done by a person or by Claude o
 | 3. Subscription | About 2 to 8 seconds after booking, Klaviyo adds the person to email marketing and to the list "Physical Payment \| Client", and sets the profile property `Event Name`. This comes from a Klaviyo form (id `TnVzv8`), **not** from this Worker. Who owns that form is still to be confirmed. | Klaviyo form | LIVE |
 | 4. Check-in | Staff check the person in at class. The Worker sends `Session Checked In`. | Momence, this Worker | LIVE |
 | 5. Class ends | Every 30 minutes the Worker finds classes that ended 60 minutes to 3 hours ago and sends `Class Follow-up Due` for each checked-in person, with a private feedback link when configured. This is 60 to 90 minutes after the class. | This Worker (cron) | LIVE |
-| 6. Post-class email | The flow "RA Post-Class Thank You" (Klaviyo id `SSy4dx`) is triggered by `Class Follow-up Due` and sends a thank-you from marketing@radiantlyalive.com (reply-to info@radiantlyalive.com), subject "How do you feel after class?", preview "Two minutes, tell us how it was.", with a button "Tell us how it was" to the person's private feedback form. At most one per person per day. It is a marketing email, so only subscribed profiles receive it. Transactional status was applied for and rejected (reported 2026-12-18). | Klaviyo flow | **LIVE** (since 2026-12-09) |
+| 6. Post-class email | The flow "RA Post-Class Thank You" (Klaviyo id `SSy4dx`) is triggered by `Class Follow-up Due` and sends a thank-you from marketing@radiantlyalive.com (reply-to info@radiantlyalive.com), subject "Two minutes: how was your class?" (since 2026-12-18), preview "Seven quick ratings and an optional note. It helps us improve.", body names the class and teacher, with a button "Tell us how it was" to the person's private feedback form. At most one per person per day. It is a marketing email, so only subscribed profiles receive it. Transactional status was applied for and rejected (reported 2026-12-18). | Klaviyo flow | **LIVE** (since 2026-12-09) |
 | 7. Feedback form | The guest sees the class, the teacher and the time, rates seven things from 1 to 5 and can write to the teacher. One answer per booking, link valid 14 days. The answer is saved in KV. | This Worker | **LIVE** |
 | 8. Feedback sheet | New answers are copied into the Google Sheet "RA Feedback" when someone asks Claude to update it. The Worker cannot write to the sheet itself, because Google blocks service account keys here. | Claude on request | **MANUAL** |
 | 9. Reply | The person may reply to the email and the reply lands in the info inbox. | People | Needs the inbox to be monitored |
@@ -152,6 +152,8 @@ Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Setti
 |---|---|
 | `PLAN.md` | Status, verified API facts, open gaps, decisions, phases, next steps. Start here. |
 | `docs/JOURNEY.md` | The guest journey, the production flow with timings, and everything inside the Worker, as it runs today. |
+| `docs/RECEPTION_EMAIL_CHECK.md` | One page for reception: check new guests' emails and fix the bounced list. |
+| `docs/FEEDBACK_PLAYBOOK.md` | How to get more guests to answer: baseline numbers, what changed, what teachers say, how to read results. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
 | `docs/EVENT_MAP.md` | Klaviyo event names and properties (decision D1, approved by Rafa). |
 | `docs/PAYMENT_TYPE.md` | `payment_type`, `payment_method`, `amount_paid` on session events (built, OFF). |

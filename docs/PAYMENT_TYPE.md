@@ -66,3 +66,12 @@ Class | (Gentle Flow, Beginner Yoga, Black Lotus Vinyasa, Hatha, RA Vinyasa, Yin
 1. The Momence name "Community | Monk Meditation and Mantra Chanting" has no "Donation" in it, so it is marked `free`, although the schedule calls it Donation-Based. Either rename it in Momence or give a list of names to treat as donation.
 2. Third-party passes (Urban Sports Club, Gympass, MyClubs) currently map to `cash_or_other`.
 3. Private sessions fall into `event`. A `private` value could be added.
+
+
+## Update 2026-12-18: matching payments to bookings
+
+Finding from 9 days of `payment_shape` and `booking_seen` logs (548 payments, 772 bookings): all 485 session payments have exactly one item and carry no session id, so the first plan (match by member and session) matched 0 of 772 bookings. Matching by member and time works much better: 466 bookings (60%) have exactly one payment for the same member in the 2 minutes before the booking (median gap under half a second), 26 are ambiguous (the same member booking several sessions at once), and 283 (37%, mostly fitness classes) have no payment message at all.
+
+Method mix of the 466 clean matches: membership (all paid 0) 236, custom payment method (paid) 125, stripe 49, cash 34, free 22.
+
+Built (src/handlers/paymentprops.ts, 100 tests pass): a payment with no session id is kept for 10 minutes by member. On `session-booked`, the newest unclaimed payment of that member from the last 2 minutes is bound to the booking and remembered for 90 days, so check-in and follow-up events can read it. Each payment is used once. No recent payment means `unknown`, never `free`. The binding runs and logs `payment_bound` even while `PAYMENT_PROPS` is "false". Open: the 37% of bookings with no payment message, and whether `custom` is paid by cash or transfer (it counts as paid, method `cash_or_other`).
