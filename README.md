@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-02): LIVE (`DRY_RUN="false"`). Typechecks, 94 tests pass. Current status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `413c6179`. Typechecks, 94 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 
@@ -13,14 +13,17 @@ Momence outgoing webhook  ->  Worker /webhooks/momence
 
 Cron, every 30 minutes    ->  Worker followup job
    sessions that ended 60 minutes to 3 hours ago, each checked-in booking
-   -> Klaviyo: "Class Follow-up Due" event (the post-class email flow triggers on it)
+   -> Klaviyo: "Class Follow-up Due" event with a private feedback_url (the post-class email flow triggers on it)
+
+Guest taps the email button  ->  Worker /feedback?t=<token>  (form), POST /feedback (saves the answer in KV)
+Claude, on request           ->  copies stored answers into the Google Sheet "RA Feedback"
 ```
 
 Webhooks carry ids only, so the Worker calls the Momence API for the class name, type and the person's email. If anything fails it returns 500 and Momence retries. Klaviyo `unique_id` values (`<event>:<bookingId>`) make retries harmless.
 
 ## The customer journey, as it actually runs
 
-Status key: **LIVE** = running now. **DRAFT** = built, cannot send. **NOT BUILT** = planned only.
+Status key: **LIVE** = running now. **MANUAL** = done by a person or by Claude on request. **NOT BUILT** = planned only. The step-by-step version with timings is in `docs/JOURNEY.md`.
 
 | Step | What happens | Who does it | Status |
 |---|---|---|---|
@@ -29,23 +32,26 @@ Status key: **LIVE** = running now. **DRAFT** = built, cannot send. **NOT BUILT*
 | 3. Subscription | About 2 to 8 seconds after booking, Klaviyo adds the person to email marketing and to the list "Physical Payment \| Client", and sets the profile property `Event Name`. This comes from a Klaviyo form (id `TnVzv8`), **not** from this Worker. Who owns that form is still to be confirmed. | Klaviyo form | LIVE |
 | 4. Check-in | Staff check the person in at class. The Worker sends `Session Checked In`. | Momence, this Worker | LIVE |
 | 5. Class ends | Every 30 minutes the Worker finds classes that ended 60 minutes to 3 hours ago and sends `Class Follow-up Due` for each checked-in person, with a private feedback link when configured. This is 60 to 90 minutes after the class. | This Worker (cron) | LIVE |
-| 6. Post-class email | The flow "RA Post-Class Thank You" (Klaviyo id `SSy4dx`) is triggered by `Class Follow-up Due` and sends a thank-you from marketing@radiantlyalive.com (reply-to info@radiantlyalive.com), subject "How do you feel after class?", with a button to https://www.radiantlyalive.com/classes. At most one per person per day. Only subscribed profiles receive it. | Klaviyo flow | **LIVE** (since 2026-12-09) |
-| 7. Reply | The person replies and the reply lands in the info inbox. | People | Needs the inbox to be monitored |
-| 8. Other activity | Cancellations, no-shows (about 2 hours after class ends), membership changes and payments are sent as events too. | This Worker | LIVE |
-| 9. Segments and class lists | Per-class segments from the events, and class lists. | Klaviyo | NOT BUILT (lists deferred) |
+| 6. Post-class email | The flow "RA Post-Class Thank You" (Klaviyo id `SSy4dx`) is triggered by `Class Follow-up Due` and sends a thank-you from marketing@radiantlyalive.com (reply-to info@radiantlyalive.com), subject "How do you feel after class?", preview "Two minutes, tell us how it was.", with a button "Tell us how it was" to the person's private feedback form. At most one per person per day. It is a marketing email, so only subscribed profiles receive it. Transactional status was applied for and rejected (reported 2026-12-18). | Klaviyo flow | **LIVE** (since 2026-12-09) |
+| 7. Feedback form | The guest sees the class, the teacher and the time, rates seven things from 1 to 5 and can write to the teacher. One answer per booking, link valid 14 days. The answer is saved in KV. | This Worker | **LIVE** |
+| 8. Feedback sheet | New answers are copied into the Google Sheet "RA Feedback" when someone asks Claude to update it. The Worker cannot write to the sheet itself, because Google blocks service account keys here. | Claude on request | **MANUAL** |
+| 9. Reply | The person may reply to the email and the reply lands in the info inbox. | People | Needs the inbox to be monitored |
+| 10. Other activity | Cancellations, no-shows (about 2 hours after class ends), membership changes and payments are sent as events too. | This Worker | LIVE |
+| 11. Segments and class lists | Per-class segments from the events, and class lists. | Klaviyo | NOT BUILT (lists deferred) |
 
 ```
 Book -> [Momence webhooks] -> Worker -> Klaviyo events (Session Booked, Payment Succeeded)
                                      \-> (separate) Klaviyo form subscribes the person
 Check in -> Worker -> Session Checked In
-Class ends -> cron every 30 min -> Class Follow-up Due -> flow (DRAFT) -> thank-you email -> reply to info@
+Class ends -> cron every 30 min -> Class Follow-up Due (+ feedback_url) -> flow SSy4dx (LIVE) -> email
+Email button -> Worker /feedback -> answer saved in KV -> Google Sheet (manual copy by Claude)
 ```
 
-Real timings seen on 2026-12-02: a booking arrived at the Worker and in Klaviyo within about a second, the form subscribed the person 2 to 8 seconds later, and the first follow-up run sent 32 events for classes that had ended in the previous three hours.
+Real timings: a booking arrives at the Worker and in Klaviyo within about a second, the form subscribes the person 2 to 8 seconds later, and the follow-up email arrives within about a minute of the cron run that sends the event, so 60 to 90 minutes after class.
 
 ## Feedback form
 
-The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback` (ratings plus two open questions). Answers are stored in KV (`feedback:<bookingId>`) with booking id, member id and first name. Each answer is also appended as a row to a Google Sheet through the Sheets API (service account), retried by the cron if Google fails. Needs the secrets `FEEDBACK_SIGNING_SECRET`, `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_SHEET_ID`. Details in `PLAN.md`.
+The follow-up event carries `feedback_url`, a private link per booking to a form the Worker serves at `/feedback`. It shows the class, the teacher and the start time, seven 1 to 5 ratings and two open questions (wording in `src/feedback/questions.ts`). The link is signed, holds ids only and works for 14 days. One answer per booking, saved in KV as `feedback:<bookingId>` with booking id, member id and first name. The Google Sheet is filled by hand: ask Claude to "update the sheet". The Worker's own sheet writer (`src/feedback/sheets.ts`) is built but OFF until the secrets `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` exist, and Google currently blocks creating that key. Test only: `/feedback/test-link?key=<FEEDBACK_ADMIN_SECRET>` opens the form for a fake booking. Details in `docs/JOURNEY.md` and `PLAN.md`.
 
 ## What is sent to Klaviyo
 
@@ -57,7 +63,7 @@ Full names and properties are in `docs/EVENT_MAP.md`.
 | Membership webhooks (7) | Membership Activated, Frozen, Unfrozen, Renewal Failed, and so on |
 | Payment webhooks (3) | Payment Succeeded, Payment Pending, Payment Failed (with amount and currency) |
 | Member webhooks | Profile create or update only, no event |
-| Cron job | Class Follow-up Due |
+| Cron job | Class Follow-up Due (with `feedback_url`) |
 
 ## What it never does
 
@@ -75,27 +81,33 @@ Plain settings live in `wrangler.jsonc`. No secrets are in that file.
 | `CLASS_SESSION_TYPES` | `fitness,special-event-new` | Session types treated as classes. |
 | `AUTO_CREATE_LISTS` | `"false"` | The Worker never creates lists. |
 | `SIGNATURE_MODE` | `"log"` | A signature mismatch is logged but accepted. The secret header already authenticates requests. See gap G1 in `PLAN.md`. |
+| `PAYMENT_PROPS` | `"false"` | `"true"` adds payment properties to session events. OFF until the method mapping is confirmed. |
+| `FEEDBACK_BASE_URL` | the Worker URL | Base of the private feedback links. |
+| `GOOGLE_SHEET_TAB` | `"Feedback"` | Tab for the sheet writer (OFF without the Google secrets). |
 | `KLAVIYO_REVISION`, `MOMENCE_BASE_URL` | see file | API versions and base URL. |
 
-Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Settings, Variables and Secrets). Their names are in `.dev.vars.example`: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`, and optionally `FEEDBACK_SIGNING_SECRET` (feedback links). Never put a secret in code, logs, commits or chat.
+Secrets are set in the Cloudflare dashboard (Workers & Pages, this Worker, Settings, Variables and Secrets). Their names are in `.dev.vars.example`: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD`, `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`, `FEEDBACK_SIGNING_SECRET` (signs the feedback links) and, for testing only, `FEEDBACK_ADMIN_SECRET`. `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` are optional and not set. Add secrets to this Worker (`ra-class-attendance`), not another one. Never put a secret in code, logs, commits or chat.
 
 ## Where things are
 
 | Path | What it is |
 |---|---|
 | `PLAN.md` | Status, verified API facts, open gaps, decisions, phases, next steps. Start here. |
+| `docs/JOURNEY.md` | The guest journey, the production flow with timings, and everything inside the Worker, as it runs today. |
 | `CLAUDE.md` | Working rules for any Claude Code session in this repo. |
 | `docs/EVENT_MAP.md` | Klaviyo event names and properties (decision D1, approved by Rafa). |
-| `docs/PAYMENT_TYPE.md` | Proposal for `payment_type`, `payment_method`, `amount_paid` on session events (waiting for Rafa). |
+| `docs/PAYMENT_TYPE.md` | `payment_type`, `payment_method`, `amount_paid` on session events (built, OFF). |
 | `docs/CLASS_LISTS.md` | Class list allowlist proposal (D2), deferred. |
-| `src/index.ts` | Entry: `/webhooks/momence`, `/health`, and the cron trigger. |
+| `src/index.ts` | Entry: `/webhooks/momence`, `/health`, `/feedback`, `/feedback/test-link`, and the cron trigger. |
 | `src/events.ts` | The single place Klaviyo metric names and event builders live. |
 | `src/handlers/process.ts` | Turns a verified webhook into Klaviyo calls. |
-| `src/handlers/followup.ts` | Cron job that sends `Class Follow-up Due`. |
+| `src/handlers/followup.ts` | Cron job that sends `Class Follow-up Due` with the feedback link. |
+| `src/handlers/paymentprops.ts` | Remembers payments and adds payment properties (OFF). |
+| `src/feedback/` | The feedback form: page, questions, storage, handler, and the Google Sheets writer (OFF). |
 | `src/handlers/reconcile.ts` | Check-in safety net. Not implemented yet (phase 3). |
 | `src/momence/` | Webhook parsing, API client, exact response types (`shape.ts`), temporary signature diagnostic. |
 | `src/klaviyo/` | Klaviyo client and class-list resolution. |
-| `src/lib/` | Logging (ids only) and text helpers (Bali time). |
+| `src/lib/` | Logging (ids only), text helpers (Bali time), class type and payment rules, signed feedback tokens. |
 | `test/` | Vitest tests built from the OpenAPI schema examples and real behaviour. |
 
 ## Commands
@@ -111,8 +123,8 @@ npx wrangler deploy --dry-run --outdir dist   # build check only, nothing is dep
 ## Operating notes
 
 - **Health:** `GET /health` returns `{ ok, dryRun }`.
-- **Logs:** Cloudflare dashboard, this Worker, Logs (observability is on). Look for `webhook_processed`, `webhook_rejected`, `followup_run`, `signature_mismatch_logged_only`.
-- **KV (`STATE`) keys:** `momence:token`, `seen:<requestId>` (de-dupe), `session:<id>` (session cache), `followup:<bookingId>` (follow-up already sent), `feedback:<bookingId>` (submitted answers), `fbmeta:<bookingId>` (form greeting data), `classlist:<slug>` (only if lists are ever enabled).
+- **Logs:** Cloudflare dashboard, this Worker, Logs (observability is on). Look for `webhook_processed`, `webhook_rejected`, `webhook_failed`, `followup_run`, `feedback_submitted`, `session_unavailable`, `signature_mismatch_logged_only`.
+- **KV (`STATE`) keys:** `momence:token`, `seen:<requestId>` (de-dupe), `session:<id>` (session cache), `followup:<bookingId>` (follow-up already sent), `pay:<memberId>:<sessionId>` (payment memory), `feedback:<bookingId>` (submitted answers), `fbmeta:<bookingId>` (form greeting data), `fbpending:` and `fbsheet:` (sheet writer, OFF), `classlist:<slug>` (only if lists are ever enabled). Lifetimes are in `docs/JOURNEY.md`.
 - **Times:** anything people read is Bali time (WITA, UTC+8). The Klaviyo account time zone currently shows GMT+7.
 - **Deploying:** each deploy needs an explicit yes. Secrets set in the dashboard survive a deploy.
 

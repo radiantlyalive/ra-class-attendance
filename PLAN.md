@@ -2,16 +2,19 @@
 
 Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
-## Status (2026-12-02, about 13:10 Bali)
+## Status (2026-12-18)
 
-- **Live:** `DRY_RUN="false"` since 04:33 UTC (12:33 Bali), approved by Haidar with an explicit yes for that action. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, webhook path `/webhooks/momence`. Current version `2650ab8e`, deployed 07:14 UTC: adds `class_type` on session events, payment memory and price logging. `PAYMENT_PROPS` is off.
-- **Config:** `CLASS_SESSION_TYPES=fitness,special-event-new`, `AUTO_CREATE_LISTS=false` (no class lists, deferred), `SIGNATURE_MODE=log`.
-- **Cloudflare:** KV namespace `STATE` (id in `wrangler.jsonc`) and six secrets, checked by name only: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD` (the shared marketing account, D3), `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`.
-- **Momence:** OAuth client "Class Attendance" (no redirect URI, password grant). Outgoing webhook to the Worker URL, no event picker so every event is sent. The Anniversary booking clients and webhook belong to `ra-anniversary-booking` and are untouched.
-- **Klaviyo:** private key with Events, Profiles and Lists at Full Access, everything else No Access, no subscription access. Confirmed live: `Session Booked` on a real profile with the designed properties and no test or flow-suppression fields.
-- **Code:** typechecks, 94 tests pass. Exact Momence response types from the OpenAPI schema (`src/momence/shape.ts`), session `type` resolved per C1, payment events per C2, dry-run outcome fix, `signature_diagnostic` logging for G1, and the follow-up job (`src/handlers/followup.ts`).
-- **Seen live:** `Session Booked`, `Session Checked In` (metric exists), `Payment Succeeded` (first at 05:38 UTC, 13:38 Bali, on a new profile) and the first `Class Follow-up Due` run (32 events). Since go-live (04:33 UTC) three new profiles were created from real bookings, each with its `Session Booked` event; the events attach correctly (Klaviyo's `last_event_date` can lag by minutes). The class-name profile property `Event Name` and the email subscription on these profiles come from a Klaviyo form about 2 to 8 seconds after booking, not from this Worker.
-- **Still open:** G1 (signature scheme does not match the docs), G5 and G8 partly, `reconcile.ts` not implemented, how attendees opt in to marketing (D4), the Klaviyo account time zone shows GMT+7 where Bali is GMT+8.
+The journey, production flow and everything inside the Worker are written up in `docs/JOURNEY.md`. Short version:
+
+- **Live:** `DRY_RUN="false"` since 2026-12-02 04:33 UTC. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, version `413c6179` (deployed 2026-12-09). Webhook path `/webhooks/momence`. 94 tests pass.
+- **Running in production:** booking, check-in, cancellation, no-show, membership and payment events to Klaviyo; `class_type` on session events; the cron job that sends `Class Follow-up Due` with a private `feedback_url` 60 to 90 minutes after class; the feedback form at `/feedback` (class, teacher and time shown, seven ratings, two open questions, one answer per booking, stored in KV).
+- **Klaviyo:** flow `SSy4dx` "RA Post-Class Thank You" is LIVE since 2026-12-09 07:32 UTC. Marketing email, so only subscribed profiles receive it. **Transactional status was applied for and rejected (reported by Haidar, 2026-12-18; not read back from Klaviyo).** Sending to unsubscribed guests is therefore not possible and would be Rafa's decision anyway.
+- **First results:** 454 emails in 7 days to 15 Dec (397 delivered, 57 bounced = 12.6%, 30 opened, 7 clicked, 0 unsubscribed). 9 feedback answers stored by 18 Dec, 7 copied into the sheet.
+- **Google Sheet "RA Feedback":** filled MANUALLY by Claude on request. The Worker's sheet writer exists but is OFF: Google blocks service account keys in this organisation, so `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` are not set.
+- **OFF or not built:** `PAYMENT_PROPS` (off), class lists (deferred), `reconcile.ts` (not implemented), signature enforcement (G1).
+- **Cloudflare:** KV namespace `STATE` and eight secrets by name: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD` (shared marketing account, D3), `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`, `FEEDBACK_SIGNING_SECRET`, `FEEDBACK_ADMIN_SECRET` (test only, to be deleted).
+- **Momence:** OAuth client "Class Attendance" (password grant). Outgoing webhook to the Worker URL, every event sent. The Anniversary booking clients and webhook belong to `ra-anniversary-booking` and are untouched.
+- **Still open:** G1 (signature scheme), D4 opt-in method and the owner of Klaviyo form `TnVzv8`, bounce rate on the flow email, Rafa's sign-off on the feedback question wording and the new preview text, the sheet automation choice, the Klaviyo account time zone (GMT+7, Bali is GMT+8), UTM capture (Momence carries none).
 
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
@@ -137,24 +140,26 @@ Rule for every phase: write one thing, read it back, then continue. No deploy an
 - Post-class flow: draft `SSy4dx` created, see "Post-class email". Going live needs an explicit yes.
 - Flows triggered on the real metric, per `ra-klaviyo-event-flow-launch` rules. Remember flows only fire on new events.
 
-## Next steps
+## Next steps (2026-12-18)
 
 Haidar:
-1. Check yourself in to a class in Momence, so the live `Session Checked In` event can be confirmed.
-2. Ask Abe whether the existing booking engine subscribes people to "Physical Payment | Client" at booking (D4). The post-class email only reaches subscribed profiles.
-3. Make sure info@radiantlyalive.com is monitored, because the post-class email invites replies.
-4. G1: ask Momence support for the exact `x-webhook-signature` scheme, or decide to keep the secret header as the permanent authentication.
-5. D4: decide how attendees opt in to marketing (Klaviyo form is the recommended route).
-6. Ask Rafa to check the Klaviyo account time zone (GMT+7, Bali is GMT+8).
-7. Review the draft flow `SSy4dx` in Klaviyo (editor and an Outlook inbox if possible), then give a separate explicit yes to set it live. Flows fire only on new events, so the 32 events from the first run will not be emailed.
+1. Delete the Cloudflare secret `FEEDBACK_ADMIN_SECRET` on `ra-class-attendance` when testing is finished (it was also added by mistake to the Worker `ra-site-data`; check it is gone there too).
+2. Ask Rafa to confirm the feedback question wording and the new preview text "Two minutes, tell us how it was."
+3. Decide how the sheet gets filled: keep asking Claude to "update the sheet" (manual), or approve an Apps Script web app or a Zapier Zap (needs a Worker change and a deploy yes).
+4. Bounce rate 12.6% on the flow email: ask Claude to look at which addresses bounce.
+5. Make sure info@radiantlyalive.com is monitored (the reply-to address).
+6. Ask Abe or Rafa who owns Klaviyo form `TnVzv8`; decide how attendees opt in (D4).
+7. G1: ask Momence support for the exact `x-webhook-signature` scheme, or keep the secret header as the permanent authentication.
+8. Ask Rafa to check the Klaviyo account time zone.
+9. UTM and campaign source: Momence carries none. The Klaviyo form `TnVzv8` is on a Squarespace page and the Klaviyo script is active. Run the UTM test (open the site with `?utm_source=test&utm_medium=test&utm_campaign=test`, submit the Klaviyo form with a test email, then have Claude read the profile) and decide with Rafa whether a Squarespace script is needed.
 
 Claude:
-1. Done: the draft flow `SSy4dx` exists and was read back. Setting it live (the flow and its email action) needs Haidar's separate explicit yes, and the audience is subscribed profiles only.
-2. Collect real session names and types from the KV session cache over a few days, then update `docs/CLASS_LISTS.md` if lists are wanted later.
-3. G1: act on Momence support's answer, or run one more diagnostic round (needs a deploy yes).
-4. Phase 3 when asked: implement `reconcile.ts` and the backfill (start with Monday 30 Nov, RA Vinyasa). Phase 4 when asked: per-class segments from `Session Checked In`.
+1. Sync new feedback answers into the sheet when asked (2 were waiting on 2026-12-18).
+2. Look at the bounced addresses on request (patterns only).
+3. After about a week of `payment_shape` logs: propose flipping `PAYMENT_PROPS` (needs a deploy yes). One membership booking had no session id on its payment, so the matching rule needs a decision.
+4. Phase 3 when asked: `reconcile.ts` and the backfill. Phase 4 when asked: per-class segments from `Session Checked In`.
 
-Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`, creating Klaviyo lists, seeding list mappings, any backfill, any deploy.
+Each needs its own explicit yes: any deploy, `SIGNATURE_MODE=enforce`, `PAYMENT_PROPS=true`, creating Klaviyo lists, seeding list mappings, any backfill, any change to the live flow or template.
 
 ## Post-class email (2026-12-02)
 
@@ -163,8 +168,8 @@ Each needs its own explicit yes: setting the flow live, `SIGNATURE_MODE=enforce`
 - **Worker job (deployed 05:04 UTC):** `src/handlers/followup.ts`, run by the 30-minute cron. Sends `Class Follow-up Due` for each checked-in, not cancelled booking of a session that ended 60 minutes to 3 hours ago, so the email follows 60 to 90 minutes after class (changed from 30 to 60 on 2026-12-02 for the feedback form). A KV mark per booking (set only after a real send) plus the Klaviyo unique id stop double sends. The first run sends for classes that ended in the last three hours, and no flow exists yet, so nobody is emailed.
 - **First run (2026-12-02 05:30 UTC):** 3 sessions, 32 `Class Follow-up Due` events sent, 0 skipped, 0 failed. The metric exists in Klaviyo (id `UcvpLm`, API integration). Sampled events have `source` momence, `session_type`, `session_end_local` in Bali time, and no test, note or flow-suppression fields. Nobody was emailed, because no flow was live.
 - **Flow (created as a DRAFT, 2026-12-02):** "RA Post-Class Thank You", id `SSy4dx`, status draft. Read back and confirmed: trigger metric `UcvpLm`, one email action, sender marketing@radiantlyalive.com (label "Radiantly Alive Yoga"), reply-to info@radiantlyalive.com, subject "How do you feel after class?", preview "Reply and tell us. We would like to hear it.", smart sending off, transactional false, UTM tracking (utm_source klaviyo, utm_medium email, utm_campaign class-followup-due), re-entry once per day. Klaviyo cloned the template into the flow as `SfwZAU`; that copy sends, and the library copy `UnFUJZ` is separate, so edit `SfwZAU` (or re-point the action) for later changes. The email action status is draft too.
-- **Go live:** a separate explicit yes from Haidar.
-- **Transactional:** the Klaviyo API ignores `transactional: true`, and a schedule button is promotional, so this is a normal marketing email that reaches subscribed profiles only. That depends on the other system that subscribes people at booking, which Abe has not confirmed.
+- **Go live:** done 2026-12-09 with Haidar's explicit yes (see "Post-class flow LIVE" below).
+- **Transactional:** the Klaviyo API ignores `transactional: true`. Haidar applied for transactional status in the Klaviyo editor and it was **rejected** (reported 2026-12-18). The email stays a marketing email that reaches subscribed profiles only. Subscription at booking comes from the Klaviyo form `TnVzv8`, not from this Worker.
 
 ## Paid or free on session events (`payment_type`, started 2026-12-02)
 
@@ -216,3 +221,7 @@ Requested by Haidar: the form must name the teacher and the class the person joi
 ## Post-class flow LIVE (2026-12-09, 07:32 UTC, approved by Haidar)
 
 Flow `SSy4dx` "RA Post-Class Thank You" and its email action are `live`, read back from Klaviyo. Trigger: `Class Follow-up Due` (metric `UcvpLm`), no filter. One email per person per day (re-entry 1 day). The email is a marketing email (transactional off), so only subscribed profiles receive it. The button uses `feedback_url`, with the classes page as fallback. Flows fire only on new events, so nothing is sent for earlier events. Rafa's sign-off on the question wording was still pending when it went live (Haidar's call). Preview text changed 2026-12-09 (Haidar) from "Reply and tell us. We would like to hear it." to "Two minutes, tell us how it was." because the reply line was removed from the body. Rafa approved the old text, so he should confirm the new one.
+
+## Transactional status rejected (2026-12-18)
+
+Haidar asked whether the feedback email should be transactional, then ticked "Apply for transactional status" on the email in flow `SSy4dx` (live flow, not set to draft first, because flows never backfill). Before the tick, the Klaviyo API still read `transactional: false` and an unchanged update time. On 2026-12-18 Haidar reported that Klaviyo **rejected** it. Not read back by Claude (the Klaviyo connection was down at the time). Result: the email stays a marketing email (subscribed profiles only), and the flow kept sending. Reaching unsubscribed guests would need a policy decision by Rafa (D4), and the transactional route is closed for now.

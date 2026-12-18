@@ -27,11 +27,11 @@ Names below are approved by Rafa (decision D1, relayed by Haidar 2026-12-02), in
 |---|---|---|---|---|
 | Cron, every 30 minutes: sessions that ended 60 minutes to 3 hours ago, each checked-in and not cancelled booking | Class Follow-up Due | the booking's member | session end plus 60 minutes | `class-followup-due:<bookingId>` |
 
-Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. It arrives 30 to 60 minutes after the session ends. All session types are included. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`.
+Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. The email arrives 60 to 90 minutes after the session ends (the event time is the end plus 60 minutes, and the Worker sends it at the next 30-minute run). All session types are included. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `class_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`, `feedback_url`.
 
 ## Session event properties
 
-`source` (always "momence"), `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `session_start` (UTC), `session_start_local` (Bali time), `session_end`, `teacher_name`, `location_name`, `booked_by_someone_else`, `is_late_cancellation`, `cancelled_at`, `checked_in_at`.
+`source` (always "momence"), `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `class_type` (class, community_event, workshop, sound_healing, kirtan or event), `session_start` (UTC), `session_start_local` (Bali time), `session_end`, `teacher_name`, `location_name`, `booked_by_someone_else`, `is_late_cancellation`, `cancelled_at`, `checked_in_at`. When a session cannot be read from Momence (403 or 404) the event still goes out with ids only and `session_lookup` = "unavailable". Behind the switch `PAYMENT_PROPS` (OFF): `payment_type`, `payment_method`, `amount_paid`, `payment_currency`, `class_price` (see `PAYMENT_TYPE.md`).
 
 ## Membership event properties
 
