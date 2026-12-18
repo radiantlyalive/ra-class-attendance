@@ -9,7 +9,7 @@ The journey, production flow and everything inside the Worker are written up in 
 - **Live:** `DRY_RUN="false"` since 2026-12-02 04:33 UTC. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, version `413c6179` (deployed 2026-12-09). Webhook path `/webhooks/momence`. 94 tests pass.
 - **Running in production:** booking, check-in, cancellation, no-show, membership and payment events to Klaviyo; `class_type` on session events; the cron job that sends `Class Follow-up Due` with a private `feedback_url` 60 to 90 minutes after class; the feedback form at `/feedback` (class, teacher and time shown, seven ratings, two open questions, one answer per booking, stored in KV).
 - **Klaviyo:** flow `SSy4dx` "RA Post-Class Thank You" is LIVE since 2026-12-09 07:32 UTC. Marketing email, so only subscribed profiles receive it. **Transactional status was applied for and rejected (reported by Haidar, 2026-12-18; not read back from Klaviyo).** Sending to unsubscribed guests is therefore not possible and would be Rafa's decision anyway.
-- **First results:** 454 emails in 7 days to 15 Dec (397 delivered, 57 bounced = 12.6%, 30 opened, 7 clicked, 0 unsubscribed). 9 feedback answers stored by 18 Dec, 7 copied into the sheet.
+- **First results:** 454 emails in 7 days to 15 Dec (397 delivered, 57 bounced = 12.6%, 30 opened, 7 clicked, 0 unsubscribed). 9 feedback answers stored by 18 Dec, all 9 copied into the sheet (last sync 2026-12-18).
 - **Google Sheet "RA Feedback":** filled MANUALLY by Claude on request. The Worker's sheet writer exists but is OFF: Google blocks service account keys in this organisation, so `GOOGLE_SERVICE_ACCOUNT_JSON` and `GOOGLE_SHEET_ID` are not set.
 - **OFF or not built:** `PAYMENT_PROPS` (off), class lists (deferred), `reconcile.ts` (not implemented), signature enforcement (G1).
 - **Cloudflare:** KV namespace `STATE` and eight secrets by name: `MOMENCE_CLIENT_ID`, `MOMENCE_CLIENT_SECRET`, `MOMENCE_USERNAME`, `MOMENCE_PASSWORD` (shared marketing account, D3), `MOMENCE_WEBHOOK_SECRET`, `KLAVIYO_PRIVATE_KEY`, `FEEDBACK_SIGNING_SECRET`, `FEEDBACK_ADMIN_SECRET` (test only, to be deleted).
@@ -154,7 +154,7 @@ Haidar:
 9. UTM and campaign source: Momence carries none. The Klaviyo form `TnVzv8` is on a Squarespace page and the Klaviyo script is active. Run the UTM test (open the site with `?utm_source=test&utm_medium=test&utm_campaign=test`, submit the Klaviyo form with a test email, then have Claude read the profile) and decide with Rafa whether a Squarespace script is needed.
 
 Claude:
-1. Sync new feedback answers into the sheet when asked (2 were waiting on 2026-12-18).
+1. Sync new feedback answers into the sheet when asked (the sheet was up to date with all 9 stored answers on 2026-12-18).
 2. Look at the bounced addresses on request (patterns only).
 3. After about a week of `payment_shape` logs: propose flipping `PAYMENT_PROPS` (needs a deploy yes). One membership booking had no session id on its payment, so the matching rule needs a decision.
 4. Phase 3 when asked: `reconcile.ts` and the backfill. Phase 4 when asked: per-class segments from `Session Checked In`.

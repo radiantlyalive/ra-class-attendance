@@ -150,7 +150,7 @@ Sheet "RA Feedback", tab `Feedback`, 18 columns (headers in `src/feedback/sheets
 | Flow emails sent, last 7 days | 454 (397 delivered, 57 bounced = 12.6%) | to 2026-12-15 |
 | Opened, clicked, unsubscribed | 30, 7, 0 | to 2026-12-15 |
 | Feedback answers stored in the Worker | 9 | 2026-12-18 |
-| Answers copied into the sheet | 7 (2 waiting for the next sync) | 2026-12-18 |
+| Answers copied into the sheet | 9 (all stored answers, nothing waiting) | 2026-12-18 |
 | Ratings so far (7 answers, out of 5) | class, teacher, teaching and team 5.0, reception 4.9, feeling 4.7, studio 4.3 | 2026-12-15 |
 
 The follow-up job sent between about 120 and 130 events a day on busy days (13 and 14 Dec) with no failed sessions and no failed webhooks.
