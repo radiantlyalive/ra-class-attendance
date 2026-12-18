@@ -78,7 +78,7 @@ describe('payment methods and payment_type', () => {
 
 function fakeKv() {
   const store = new Map<string, string>();
-  return { store, get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async (k: string, v: string) => void store.set(k, v) };
+  return { store, get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async (k: string, v: string) => void store.set(k, v), list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }) };
 }
 const pay = (over: Partial<PaymentInfo> = {}): PaymentInfo => ({
   id: 77, memberId: 5, email: 'a@b.co', firstName: 'A', lastName: 'B', status: 'succeeded', currency: 'IDR', paidInCurrency: 150000,

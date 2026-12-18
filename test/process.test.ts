@@ -31,7 +31,7 @@ describe('processWebhook when the session cannot be read', () => {
     const store = new Map<string, string>([['momence:token', JSON.stringify({ access: 't', refresh: null, expiresAt: 4102444800000 })]]);
     const env = {
       DRY_RUN: 'false', KLAVIYO_PRIVATE_KEY: 'k', KLAVIYO_REVISION: '2025-10-15', MOMENCE_BASE_URL: 'https://api.momence.com/api/v2', CLASS_SESSION_TYPES: 'fitness',
-      STATE: { get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async (k: string, v: string) => void store.set(k, v) },
+      STATE: { get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async (k: string, v: string) => void store.set(k, v), list: async () => ({ keys: [], list_complete: true }) },
     } as unknown as Env;
     return { env, klaviyo };
   }

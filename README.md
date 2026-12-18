@@ -185,7 +185,7 @@ npx wrangler deploy --dry-run --outdir dist   # build check only, nothing is dep
 
 - **Health:** `GET /health` returns `{ ok, dryRun }`.
 - **Logs:** Cloudflare dashboard, this Worker, Logs (observability is on). Look for `webhook_processed`, `webhook_rejected`, `webhook_failed`, `followup_run`, `feedback_submitted`, `session_unavailable`, `signature_mismatch_logged_only`.
-- **KV (`STATE`) keys:** `momence:token`, `seen:<requestId>` (de-dupe), `session:<id>` (session cache), `followup:<bookingId>` (follow-up already sent), `pay:<memberId>:<sessionId>` (payment memory), `feedback:<bookingId>` (submitted answers), `fbmeta:<bookingId>` (form greeting data), `fbpending:` and `fbsheet:` (sheet writer, OFF), `classlist:<slug>` (only if lists are ever enabled). Lifetimes are in `docs/JOURNEY.md`.
+- **KV (`STATE`) keys:** `momence:token`, `seen:<requestId>` (de-dupe), `session:<id>` (session cache), `followup:<bookingId>` (follow-up already sent), `pay:<memberId>:<sessionId>` (payment paired with a booking), `book:` and `paytx:` (bookings and payments waiting to be paired), `feedback:<bookingId>` (submitted answers), `fbmeta:<bookingId>` (form greeting data), `fbpending:` and `fbsheet:` (sheet writer, OFF), `classlist:<slug>` (only if lists are ever enabled). Lifetimes are in `docs/JOURNEY.md`.
 - **Times:** anything people read is Bali time (WITA, UTC+8). The Klaviyo account time zone currently shows GMT+7.
 - **Deploying:** each deploy needs an explicit yes. Secrets set in the dashboard survive a deploy.
 

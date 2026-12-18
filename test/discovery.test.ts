@@ -4,7 +4,7 @@ import { processWebhook } from '../src/handlers/process';
 
 function setup() {
   const store = new Map<string, string>([['momence:token', JSON.stringify({ access: 't', refresh: null, expiresAt: Date.now() + 3_600_000 })]]);
-  const kv = { get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async () => {}, delete: async () => {} };
+  const kv = { get: async (k: string, t?: string) => (store.has(k) ? (t === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null), put: async () => {}, delete: async () => {}, list: async () => ({ keys: [], list_complete: true }) };
   vi.stubGlobal('fetch', async (input: any) => {
     const u = new URL(String(input));
     if (u.pathname === '/api/v2/host/payment-transactions/77') {

@@ -3,7 +3,7 @@ import { buildMembershipEvent, buildPaymentEvent, buildSessionEvent, MEMBERSHIP_
 import { sendEvent, upsertProfile } from '../klaviyo/client';
 import { addToClassList } from '../klaviyo/lists';
 import { csvSet } from '../lib/text';
-import { bindRecentPayment, paymentExtra, recordPayment } from './paymentprops';
+import { noteBooking, paymentExtra, recordPayment } from './paymentprops';
 import { log } from '../lib/log';
 import { MomenceClient, MomenceHttpError } from '../momence/client';
 import { UNKNOWN_SESSION_TYPE, type SessionInfo } from '../momence/shape';
@@ -41,7 +41,7 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
       // to learn which bookings arrive with no payment message (free, membership, ClassPass).
       log('info', 'booking_seen', { sessionId: session.id, bookingId: p.sessionBookingId, targetMemberId: p.targetMemberId, payingMemberId: p.payingMemberId, sessionType: session.type });
     }
-    if (wh.event === 'session-booked') await bindRecentPayment(env, member.id, session.id);
+    if (wh.event === 'session-booked') await noteBooking(env, member.id, session.id);
     const evt = buildSessionEvent(wh, session, member, { ...(await paymentExtra(env, session, member.id)), ...sessionLookup });
     if (!evt) {
       log('warn', 'no_email_for_member', { memberId: member.id, event: wh.event });

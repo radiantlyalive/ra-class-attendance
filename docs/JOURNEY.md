@@ -116,7 +116,8 @@ Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe
 | `seen:<requestId>` | Webhook already processed | 7 days |
 | `session:<id>` | Session name, type, times, teacher | 7 days |
 | `followup:<bookingId>` | Follow-up already sent | 3 days |
-| `pay:<memberId>:<sessionId>` | Payment remembered for later | 90 days |
+| `pay:<memberId>:<sessionId>` | Payment paired with a booking, remembered for later events | 90 days |
+| `book:<memberId>:<sessionId>` and `paytx:<memberId>:<transactionId>` | A booking and a session payment, with their arrival time, waiting to be paired | 90 days |
 | `fbmeta:<bookingId>` | First name, class, teacher, times for the form | 30 days |
 | `feedback:<bookingId>` | The submitted answer (source of truth) | no expiry |
 | `fbpending:<bookingId>`, `fbsheet:<bookingId>` | Sheet retry queue and "written" mark (used only if the sheet writer is on) | until cleared |
@@ -159,7 +160,7 @@ The follow-up job sent between about 120 and 130 events a day on busy days (13 a
 
 ## 8. OFF or not built
 
-- Payment properties on session events: OFF (`PAYMENT_PROPS="false"`). The log analysis (see `docs/PAYMENT_TYPE.md`) found that session payments carry no session id, so a member-and-time matching rule was built on 2026-12-18 (100 tests pass). It was deployed on 2026-12-18 (version `452b882d`) with the properties still OFF. Check the `payment_bound` log lines for a day, then switch the properties on with another deploy.
+- Payment properties on session events: OFF (`PAYMENT_PROPS="false"`). The log analysis (see `docs/PAYMENT_TYPE.md`) found that session payments carry no session id, so a member-and-time pairing was built on 2026-12-18. The first version (bind at booking time) hit a race, so it was rebuilt to pair later, at check-in and follow-up (104 tests pass, details in `docs/PAYMENT_TYPE.md`). Deployed with the properties still OFF. Check the `payment_bound` log lines after a day, then switch the properties on with another deploy.
 - Class lists in Klaviyo: deferred. Events plus segments are enough.
 - Safety-net reconcile, backfill of past classes: NOT BUILT.
 - Webhook signature enforcement (`SIGNATURE_MODE=enforce`): OFF until Momence confirms the scheme.

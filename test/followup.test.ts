@@ -12,6 +12,7 @@ function fakeKv() {
     store,
     get: async (k: string, type?: string) => (store.has(k) ? (type === 'json' ? JSON.parse(store.get(k)!) : store.get(k)) : null),
     put: async (k: string, v: string) => void store.set(k, v),
+    list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }),
     delete: async (k: string) => void store.delete(k),
   };
 }
