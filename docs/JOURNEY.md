@@ -59,7 +59,7 @@ Other activity that is also sent to Klaviyo: cancellations (`Session Booking Can
 
 ## 4. What is in the Worker
 
-Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `413c6179` (deployed 2026-12-09). Written in TypeScript, 100 tests pass in the repo (the payment matching added on 2026-12-18 is not deployed yet).
+Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `452b882d` (deployed 2026-12-18; previous `413c6179`). Written in TypeScript, 100 tests pass.
 
 ### Endpoints
 
@@ -159,7 +159,7 @@ The follow-up job sent between about 120 and 130 events a day on busy days (13 a
 
 ## 8. OFF or not built
 
-- Payment properties on session events: OFF (`PAYMENT_PROPS="false"`). The log analysis (see `docs/PAYMENT_TYPE.md`) found that session payments carry no session id, so a member-and-time matching rule was built on 2026-12-18 (100 tests pass). It is committed but NOT DEPLOYED. After it is deployed, check the `payment_bound` log lines for a day, then switch the properties on.
+- Payment properties on session events: OFF (`PAYMENT_PROPS="false"`). The log analysis (see `docs/PAYMENT_TYPE.md`) found that session payments carry no session id, so a member-and-time matching rule was built on 2026-12-18 (100 tests pass). It was deployed on 2026-12-18 (version `452b882d`) with the properties still OFF. Check the `payment_bound` log lines for a day, then switch the properties on with another deploy.
 - Class lists in Klaviyo: deferred. Events plus segments are enough.
 - Safety-net reconcile, backfill of past classes: NOT BUILT.
 - Webhook signature enforcement (`SIGNATURE_MODE=enforce`): OFF until Momence confirms the scheme.
@@ -174,7 +174,7 @@ The follow-up job sent between about 120 and 130 events a day on busy days (13 a
 | Whether feedback emails may go to unsubscribed guests (transactional was rejected, so today they do not) | Rafa |
 | Bounce rate 13.8% on the flow email: cause found (new guests with Gmail addresses that do not exist). Reception checks emails (`docs/RECEPTION_EMAIL_CHECK.md`) and corrects the `Bounced emails` tab | Reception, Haidar |
 | Add the Klaviyo and Google Sheets connectors to the daily task so it can run | Haidar |
-| Deploy the payment matching (code ready, blocked pending a deploy yes) | Haidar |
+| Check `payment_bound` logs after a day, then decide to switch `PAYMENT_PROPS` on | Claude, then Haidar |
 | Owner of the Klaviyo form `TnVzv8`, and how attendees opt in (D4) | Abe, Rafa |
 | Make the sheet automatic (Apps Script or Zapier) | Haidar decides, then a deploy yes |
 | Delete `FEEDBACK_ADMIN_SECRET` in Cloudflare | Haidar |
