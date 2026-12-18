@@ -6,7 +6,7 @@ Repo: `radiantlyalive/ra-class-attendance`. Worker name: `ra-class-attendance`.
 
 The journey, production flow and everything inside the Worker are written up in `docs/JOURNEY.md`. Short version:
 
-- **Live:** `DRY_RUN="false"` since 2026-12-02 04:33 UTC. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, version `7fbe1a35` (deployed 2026-12-18; previous `f3967c48`, `452b882d`, `413c6179`). Webhook path `/webhooks/momence`. 100 tests pass.
+- **Live:** `DRY_RUN="false"` since 2026-12-02 04:33 UTC. Worker `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`, version `92cac7bb` (deployed 2026-12-18; previous `7fbe1a35`, `f3967c48`, `452b882d`, `413c6179`). Webhook path `/webhooks/momence`. 104 tests pass.
 - **Running in production:** booking, check-in, cancellation, no-show, membership and payment events to Klaviyo; `class_type` on session events; the cron job that sends `Class Follow-up Due` with a private `feedback_url` 60 to 90 minutes after class; the feedback form at `/feedback` (class, teacher and time shown, seven ratings, two open questions, one answer per booking, stored in KV).
 - **Klaviyo:** flow `SSy4dx` "RA Post-Class Thank You" is LIVE since 2026-12-09 07:32 UTC. Marketing email, so only subscribed profiles receive it. **Transactional status was applied for and rejected (reported by Haidar, 2026-12-18; not read back from Klaviyo).** Sending to unsubscribed guests is therefore not possible and would be Rafa's decision anyway.
 - **First results:** 454 emails in 7 days to 15 Dec (397 delivered, 57 bounced = 12.6%, 30 opened, 7 clicked, 0 unsubscribed). 9 feedback answers stored by 18 Dec, all 9 copied into the sheet (last sync 2026-12-18).

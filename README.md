@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `7fbe1a35`. Typechecks, 100 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `92cac7bb`. Typechecks, 104 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 

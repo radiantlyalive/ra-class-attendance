@@ -59,7 +59,7 @@ Other activity that is also sent to Klaviyo: cancellations (`Session Booking Can
 
 ## 4. What is in the Worker
 
-Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `7fbe1a35` (deployed 2026-12-18; previous `f3967c48`, `452b882d`, `413c6179`). Written in TypeScript, 100 tests pass.
+Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `92cac7bb` (deployed 2026-12-18; previous `7fbe1a35`, `f3967c48`, `452b882d`, `413c6179`). Written in TypeScript, 104 tests pass.
 
 ### Endpoints
 
