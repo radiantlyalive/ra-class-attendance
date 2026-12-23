@@ -53,7 +53,7 @@ One template, one conditional: `{% if event.show_radiant_day %}`. Without the fl
 | Design: logo header, Agrandir headline images with separate phone versions, 16 px phone padding, no full-width amber lines | **LIVE** |
 | Radiant Day block: Plum banner (desktop with texture, larger phone version), four-part day, "Included" line, price image, solid Crimson button "See Radiant Day" (UTM `radiant-day-banner`, `radiant-day-block`) | **OFF** (`RADIANT_DAY_PROPS="log"`: decisions are logged and the delivery poll runs, but no guest gets the flag) |
 | Flow re-entry | 8 hours (was 1 day), set by Haidar in the Klaviyo editor |
-| Transactional status | not pursued (rejected 2026-12-18, consent is D4) |
+| Transactional status | rejected 2026-12-18, then **Accepted and on since 2026-12-23** (Haidar okayed it for the feedback email; API read-back `transactional: true`). Consent is D4 (Rafa, not yet told). **A promotional block must not sit inside a transactional email**, so the block stays off until this is decided: (1) a separate marketing email for the offer, (2) the feedback email back to marketing with the block inside, or (3) leave both, which is not recommended. |
 
 ## 4. Plan to go live (each step needs its own yes)
 

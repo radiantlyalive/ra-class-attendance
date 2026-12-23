@@ -136,7 +136,7 @@ Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe
 | Metrics `Session Booked`, `Session Checked In`, `Payment Succeeded` | `RVduyq`, `S8YKe2`, `Yu4tDy` | Events from the Worker (API integration). |
 | Flow "RA Post-Class Thank You" | `SSy4dx`, LIVE since 2026-12-09 | One email action, re-entry once per day, smart sending off, UTM tracking on (`utm_campaign` class-followup-due). |
 | Email template | `UQwAHA` (the flow's own copy of the v2 template `SEnbAi`, since 2026-12-18) | Names the class and teacher from the event (`session_name`, `teacher_name`), says it takes two minutes, then the button "Tell us how it was" links to `{{ event.feedback_url }}` (classes page as fallback). The schedule is a text link under the button. Older copies: `SfwZAU` (previous flow copy, for rollback) and `UnFUJZ` (library). |
-| Transactional status | Applied for and rejected (reported by Haidar, 2026-12-18) | The email stays a marketing email. Unsubscribed and never-subscribed guests do not receive it. A change would need Rafa's decision. |
+| Transactional status | Rejected 2026-12-18 (reported by Haidar). **Accepted and switched on 2026-12-23** (API read-back `transactional: true`; Haidar okayed it for the feedback email) | The email bypasses marketing consent, so guests who are not subscribed can now receive it. Rafa has not been told yet (D4). The Radiant Day offer block must stay off while it is transactional, until Haidar and Rafa decide. |
 | Form `TnVzv8` | owner unconfirmed | Subscribes guests and sets `Event Name`. |
 | List "Physical Payment \| Client" | `Uv6ux7` | Filled by the form, not by the Worker. |
 
@@ -172,7 +172,7 @@ The follow-up job sent between about 120 and 130 events a day on busy days (13 a
 | Item | Owner |
 |---|---|
 | Question wording of the feedback form, and the new preview text | Rafa |
-| Whether feedback emails may go to unsubscribed guests (transactional was rejected, so today they do not) | Rafa |
+| Whether feedback emails may go to unsubscribed guests (transactional is on since 2026-12-23, so today they can) and whether the Radiant Day offer may share that email | Rafa |
 | Bounce rate 13.8% on the flow email: cause found (new guests with Gmail addresses that do not exist). Reception checks emails (`docs/RECEPTION_EMAIL_CHECK.md`) and corrects the `Bounced emails` tab | Reception, Haidar |
 | Add the Klaviyo and Google Sheets connectors to the daily task so it can run | Haidar |
 | Check the first events that carry payment properties (check-in and follow-up) and tell Haidar the unknown share | Claude |
