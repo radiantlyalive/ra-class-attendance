@@ -10,6 +10,8 @@ export interface Env {
   SIGNATURE_MODE: string;
   /** "true" adds payment_type, payment_method, amount_paid, payment_currency and class_price to session events. */
   PAYMENT_PROPS: string;
+  /** "true" adds first_class to follow-up events; "log" only logs the check; anything else is off. */
+  FIRST_CLASS_PROPS?: string;
   /** Public base URL of this Worker, used to build the private feedback links. */
   FEEDBACK_BASE_URL: string;
 
