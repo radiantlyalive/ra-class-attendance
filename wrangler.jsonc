@@ -24,8 +24,8 @@
     // "log" accepts a bad signature but logs it. "enforce" rejects. Start on log until the HMAC format is confirmed.
     "SIGNATURE_MODE": "log",
     // "true" adds payment_type, payment_method, amount_paid, payment_currency and class_price to session events.
-    // Payments are remembered either way. Keep "false" until the payment_shape logs confirm the method mapping.
-    "PAYMENT_PROPS": "false",
+    // Switched on 2026-12-23 after the pairing check (54% of bookings paired cleanly, no wrong pairs). Payments are paired either way.
+    "PAYMENT_PROPS": "true",
     // Base URL for private feedback links (/feedback?t=...). Change if a custom domain is added.
     "FEEDBACK_BASE_URL": "https://ra-class-attendance.muddy-recipe-77c7.workers.dev",
     // Tab name in the feedback Google Sheet (row 1 must hold the headers from src/feedback/sheets.ts).

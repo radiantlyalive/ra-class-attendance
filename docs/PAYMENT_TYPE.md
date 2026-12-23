@@ -55,7 +55,7 @@ Payment arrives first (about 11 seconds before the booking in real data). The Wo
 
 - `class_type` is added as soon as this is deployed.
 - Payments are remembered (KV key `pay:<memberId>:<sessionId>`, 90 days) and the extra price fields are logged from the first deploy.
-- The payment properties are added to events only when `PAYMENT_PROPS` is `"true"` in `wrangler.jsonc`. Keep it `"false"` until the `payment_shape` logs confirm the method mapping, then flip it with a deploy yes.
+- The payment properties are added to events only when `PAYMENT_PROPS` is `"true"` in `wrangler.jsonc`. It is `"true"` since 2026-12-23 (it was kept `"false"` until the logs confirmed the pairing, then switched on with a deploy).
 
 ## Real names checked against the rules (2026-12-02)
 

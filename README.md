@@ -2,7 +2,7 @@
 
 Cloudflare Worker for Radiantly Alive (RA). It receives Momence API v2 outgoing webhooks and sends the activity to Klaviyo as events and profile updates, so segments and flows can be built from real attendance data. A cron job also sends a follow-up event after each class for the post-class email.
 
-Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `92cac7bb`. Typechecks, 104 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
+Status (2026-12-18): LIVE (`DRY_RUN="false"`), Worker version `287d1c65`. Typechecks, 104 tests pass. The full journey, production flow and everything inside the Worker are in `docs/JOURNEY.md`. Status, open gaps, decisions and next steps are in `PLAN.md`.
 
 ## How it works
 
@@ -139,7 +139,7 @@ Plain settings live in `wrangler.jsonc`. No secrets are in that file.
 | `CLASS_SESSION_TYPES` | `fitness,special-event-new` | Session types treated as classes. |
 | `AUTO_CREATE_LISTS` | `"false"` | The Worker never creates lists. |
 | `SIGNATURE_MODE` | `"log"` | A signature mismatch is logged but accepted. The secret header already authenticates requests. See gap G1 in `PLAN.md`. |
-| `PAYMENT_PROPS` | `"false"` | `"true"` adds payment properties to session events. OFF until the method mapping is confirmed. |
+| `PAYMENT_PROPS` | `"true"` | Adds `payment_type`, `payment_method`, `amount_paid`, `payment_currency` and `class_price` to session events. ON since 2026-12-23. |
 | `FEEDBACK_BASE_URL` | the Worker URL | Base of the private feedback links. |
 | `GOOGLE_SHEET_TAB` | `"Feedback"` | Tab for the sheet writer (OFF without the Google secrets). |
 | `KLAVIYO_REVISION`, `MOMENCE_BASE_URL` | see file | API versions and base URL. |

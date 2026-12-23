@@ -59,7 +59,7 @@ Other activity that is also sent to Klaviyo: cancellations (`Session Booking Can
 
 ## 4. What is in the Worker
 
-Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `92cac7bb` (deployed 2026-12-18; previous `7fbe1a35`, `f3967c48`, `452b882d`, `413c6179`). Written in TypeScript, 104 tests pass.
+Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe-77c7.workers.dev`. Live version `287d1c65` (deployed 2026-12-23; previous `92cac7bb`, `7fbe1a35`, `f3967c48`, `452b882d`, `413c6179`). Written in TypeScript, 104 tests pass.
 
 ### Endpoints
 
@@ -88,7 +88,7 @@ Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe
 ### Properties added to events
 
 - Every session event and the follow-up event carry `class_type`: `class`, `community_event`, `workshop`, `sound_healing`, `kirtan` or `event`, worked out from the class name (rules in `src/lib/classify.ts`).
-- `payment_type`, `payment_method`, `amount_paid`, `payment_currency`, `class_price` are built but OFF (`PAYMENT_PROPS="false"`).
+- `payment_type`, `payment_method`, `amount_paid`, `payment_currency`, `class_price` are ON since 2026-12-23 (`PAYMENT_PROPS="true"`). A `Session Booked` event can say `unknown` when its payment is saved a moment later; check-in and follow-up events carry the paired value.
 - `feedback_url` is on `Class Follow-up Due`.
 
 ### Configuration (`wrangler.jsonc`)
@@ -99,7 +99,7 @@ Worker name `ra-class-attendance`, URL `https://ra-class-attendance.muddy-recipe
 | `CLASS_SESSION_TYPES` | `fitness,special-event-new` | Types treated as classes (only matters for class lists, which are OFF). |
 | `AUTO_CREATE_LISTS` | `"false"` | The Worker never creates lists. |
 | `SIGNATURE_MODE` | `"log"` | Mismatch logged, request accepted. |
-| `PAYMENT_PROPS` | `"false"` | Payment properties on session events are OFF. |
+| `PAYMENT_PROPS` | `"true"` | Payment properties on session events are ON (since 2026-12-23). |
 | `FEEDBACK_BASE_URL` | the Worker URL | Used to build feedback links. |
 | `GOOGLE_SHEET_TAB` | `"Feedback"` | Tab name for the sheet writer. |
 | `KLAVIYO_REVISION`, `MOMENCE_BASE_URL` | see file | API version and base URL. |
@@ -175,7 +175,7 @@ The follow-up job sent between about 120 and 130 events a day on busy days (13 a
 | Whether feedback emails may go to unsubscribed guests (transactional was rejected, so today they do not) | Rafa |
 | Bounce rate 13.8% on the flow email: cause found (new guests with Gmail addresses that do not exist). Reception checks emails (`docs/RECEPTION_EMAIL_CHECK.md`) and corrects the `Bounced emails` tab | Reception, Haidar |
 | Add the Klaviyo and Google Sheets connectors to the daily task so it can run | Haidar |
-| Check `payment_bound` logs after a day, then decide to switch `PAYMENT_PROPS` on | Claude, then Haidar |
+| Check the first events that carry payment properties (check-in and follow-up) and tell Haidar the unknown share | Claude |
 | Owner of the Klaviyo form `TnVzv8`, and how attendees opt in (D4) | Abe, Rafa |
 | Make the sheet automatic (Apps Script or Zapier) | Haidar decides, then a deploy yes |
 | Delete `FEEDBACK_ADMIN_SECRET` in Cloudflare | Haidar |
