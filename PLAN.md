@@ -275,7 +275,7 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 
 ### Low-score alert (built 2026-12-23, OFF)
 
-- Asked by Haidar: alert Viva on low feedback so she can reach out, offer an interview and a complimentary class, and talk to the staff mentioned. Decided: any single rating of 1 or 2 out of 5; email plus a Klaviyo event.
-- Built, tested (135 tests pass), NOT deployed: `src/feedback/lowscore.ts`, switch `LOW_FEEDBACK_ALERT="off"`, Apps Script `alert_` function, event `Low Feedback Alert` (name proposed, Rafa to approve). Flowchart, contents and switch-on steps: `docs/LOW_FEEDBACK_ALERT.md`.
-- To switch on: Haidar updates the Apps Script and sets `ALERT_EMAIL`; test with `email`; Rafa approves the event name; yes to `true`. Open: backup recipient, complimentary class policy, whether a 3 with a harsh comment should alert.
+- Asked by Haidar: alert Viva on low feedback so she can reach out, offer an interview and a complimentary class, and talk to the staff mentioned. Decided: any single rating of 1 or 2 out of 5, and a 3 with a written comment (added the same day); email plus a Klaviyo event.
+- Built, tested (139 tests pass), NOT deployed: `src/feedback/lowscore.ts`, switch `LOW_FEEDBACK_ALERT="off"`, Apps Script `alert_` function, event `Low Feedback Alert` (name proposed, Rafa to approve). Flowchart, contents and switch-on steps: `docs/LOW_FEEDBACK_ALERT.md`.
+- To switch on: Haidar updates the Apps Script and sets `ALERT_EMAIL`; test with `email`; Rafa approves the event name; yes to `true`. Open: backup recipient, complimentary class policy, whether the 3-with-a-comment rule alerts too often.
 

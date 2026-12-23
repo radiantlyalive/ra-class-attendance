@@ -11,9 +11,10 @@ import type { FeedbackRecord } from './store';
 // Low-score alert. When a guest gives any rating of 1 or 2 (out of 5), Viva gets an email with who, what, and suggested next steps,
 // and (mode "true") a Klaviyo event "Low Feedback Alert" lands on the guest's profile for later follow-up flows.
 // Switch LOW_FEEDBACK_ALERT: "true" = email and event, "email" = email only, "log" = log only, anything else = off.
-// Rule decided by Haidar 2026-12-23: any single rating of 1 or 2. Never logs names, emails, phone numbers or comments.
+// Rule decided by Haidar 2026-12-23: any single rating of 1 or 2, and also a rating of 3 when the guest wrote a comment (Viva judges whether it is critical). Never logs names, emails, phone numbers or comments.
 
 export const LOW_MAX = 2;
+export const MID = 3;
 
 /** Who a rating is about, so the alert can say whom to talk to. */
 const ABOUT: Record<string, string> = {
@@ -32,8 +33,24 @@ export interface LowRating {
   about: string;
 }
 
-export function findLowRatings(ratings: Record<string, number>): LowRating[] {
-  return RATINGS.filter((q) => (ratings[q.key] ?? 99) <= LOW_MAX).map((q) => ({ key: q.key, value: ratings[q.key]!, about: ABOUT[q.key] ?? q.key }));
+export function findLowRatings(ratings: Record<string, number>, max: number = LOW_MAX): LowRating[] {
+  return RATINGS.filter((q) => (ratings[q.key] ?? 99) <= max && (ratings[q.key] ?? 99) >= 1).map((q) => ({ key: q.key, value: ratings[q.key]!, about: ABOUT[q.key] ?? q.key }));
+}
+
+export interface AlertCase {
+  /** "low": a rating of 1 or 2. "comment": no 1 or 2, but a 3 with a written comment. */
+  kind: 'low' | 'comment';
+  ratings: LowRating[];
+}
+
+/** Decides whether an answer needs Viva's attention. Null when it does not. */
+export function alertCase(r: FeedbackRecord): AlertCase | null {
+  const low = findLowRatings(r.answers.ratings);
+  if (low.length) return { kind: 'low', ratings: low };
+  const hasComment = Object.values(r.answers.text).some((t) => t.trim());
+  const mid = RATINGS.filter((q) => r.answers.ratings[q.key] === MID).map((q) => ({ key: q.key, value: MID, about: ABOUT[q.key] ?? q.key }));
+  if (mid.length && hasComment) return { kind: 'comment', ratings: mid };
+  return null;
 }
 
 type Mode = 'true' | 'email' | 'log' | 'off';
@@ -59,7 +76,7 @@ async function fetchContact(env: Env, memberId: number): Promise<Contact | null>
 const label = (key: string, r: FeedbackRecord): string => fillQuestion(RATINGS.find((q) => q.key === key)?.label ?? key, r.teacherName, r.sessionName);
 
 /** Plain text email for Viva. No em dashes, no HTML. */
-export function buildAlertEmail(r: FeedbackRecord, low: LowRating[], contact: Contact | null): { subject: string; body: string } {
+export function buildAlertEmail(r: FeedbackRecord, low: LowRating[], contact: Contact | null, kind: 'low' | 'comment' = 'low'): { subject: string; body: string } {
   const lowest = Math.min(...low.map((l) => l.value));
   const cls = displayClassName(r.sessionName);
   const teacher = r.teacherName?.trim() || 'unknown teacher';
@@ -73,7 +90,9 @@ export function buildAlertEmail(r: FeedbackRecord, low: LowRating[], contact: Co
   const comments = OPEN.filter((q) => r.answers.text[q.key]).map((q) => `${fillQuestion(q.label, r.teacherName, r.sessionName)}\n  "${r.answers.text[q.key]}"`);
 
   const lines = [
-    `A guest gave a low rating (${lowest} out of 5) after class. Please look at it today.`,
+    kind === 'low'
+      ? `A guest gave a low rating (${lowest} out of 5) after class. Please look at it today.`
+      : 'A guest gave a 3 out of 5 and wrote a comment. It may be critical, so please read it today and decide.',
     '',
     `Guest: ${name}`,
     `Email: ${contact?.email ?? 'not found'}`,
@@ -82,7 +101,7 @@ export function buildAlertEmail(r: FeedbackRecord, low: LowRating[], contact: Co
     `Class time (Bali): ${r.sessionStart ? toBaliIso(r.sessionStart) : 'unknown'}`,
     `Answered (Bali): ${toBaliIso(r.submittedAt)}`,
     '',
-    'Low ratings (1 or 2 out of 5):',
+    kind === 'low' ? 'Low ratings (1 or 2 out of 5):' : 'Ratings of 3 out of 5:',
     ...low.map((l) => `- ${label(l.key, r)}: ${l.value}`),
     '',
     `All ratings: ${all}`,
@@ -99,7 +118,7 @@ export function buildAlertEmail(r: FeedbackRecord, low: LowRating[], contact: Co
     '',
     `Reference: booking ${r.bookingId}, session ${r.sessionId}. The full answer is in the RA Feedback sheet.`,
   ];
-  return { subject: `Low feedback (${lowest}/5): ${cls} with ${teacher}`, body: lines.join('\n') };
+  return { subject: kind === 'low' ? `Low feedback (${lowest}/5): ${cls} with ${teacher}` : `Feedback to review (3/5 with a comment): ${cls} with ${teacher}`, body: lines.join('\n') };
 }
 
 const emailDone = (id: number) => `fblowmail:${id}`;
@@ -120,8 +139,9 @@ async function postAlertEmail(env: Env, bookingId: number, mail: { subject: stri
 
 /** Does the work for one record. Returns true when everything that is switched on has been done. */
 async function runAlert(env: Env, record: FeedbackRecord, mode: Mode): Promise<boolean> {
-  const low = findLowRatings(record.answers.ratings);
-  if (!low.length) return true;
+  const found = alertCase(record);
+  if (!found) return true;
+  const low = found.ratings;
   const id = record.bookingId;
   const needEmail = !(await env.STATE.get(emailDone(id)));
   const needEvent = mode === 'true' && !(await env.STATE.get(eventDone(id)));
@@ -138,7 +158,7 @@ async function runAlert(env: Env, record: FeedbackRecord, mode: Mode): Promise<b
   if (needEmail) {
     try {
       if (!env.SHEET_WEBHOOK_URL || !env.SHEET_WEBHOOK_KEY) throw new Error('alert_webhook_not_configured');
-      await postAlertEmail(env, id, buildAlertEmail(record, low, contact));
+      await postAlertEmail(env, id, buildAlertEmail(record, low, contact, found.kind));
       await env.STATE.put(emailDone(id), '1');
       log('info', 'low_feedback_email_sent', { bookingId: id });
     } catch (e) {
@@ -166,6 +186,7 @@ async function runAlert(env: Env, record: FeedbackRecord, mode: Mode): Promise<b
           session_name: record.sessionName,
           teacher_name: record.teacherName,
           session_start_local: record.sessionStart ? toBaliIso(record.sessionStart) : null,
+          alert_kind: found.kind,
           lowest_rating: Math.min(...low.map((l) => l.value)),
           low_ratings: low.map((l) => `${l.key}:${l.value}`),
           concerns,
@@ -190,9 +211,10 @@ export async function handleLowFeedback(env: Env, record: FeedbackRecord): Promi
   try {
     const mode = alertMode(env);
     if (mode === 'off') return;
-    const low = findLowRatings(record.answers.ratings);
-    if (!low.length) return;
-    log('info', 'low_feedback', { bookingId: record.bookingId, sessionId: record.sessionId, memberId: record.memberId, lowCount: low.length, lowest: Math.min(...low.map((l) => l.value)), about: [...new Set(low.map((l) => l.about))], mode });
+    const found = alertCase(record);
+    if (!found) return;
+    const low = found.ratings;
+    log('info', 'low_feedback', { bookingId: record.bookingId, sessionId: record.sessionId, memberId: record.memberId, kind: found.kind, lowCount: low.length, lowest: Math.min(...low.map((l) => l.value)), about: [...new Set(low.map((l) => l.about))], mode });
     if (mode === 'log') return;
     if (!(await runAlert(env, record, mode))) await env.STATE.put(pendingKey(record.bookingId), '1');
   } catch (e) {

@@ -27,7 +27,7 @@ Names below are approved by Rafa (decision D1, relayed by Haidar 2026-12-02), in
 |---|---|---|---|---|
 | Cron, every 30 minutes: sessions that ended 60 minutes to 3 hours ago, each checked-in and not cancelled booking | Class Follow-up Due | the booking's member | session end plus 60 minutes | `class-followup-due:<bookingId>` |
 
-Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. The email arrives 60 to 90 minutes after the session ends (the event time is the end plus 60 minutes, and the Worker sends it at the next 30-minute run). All session types are included. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `class_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`, `feedback_url`.
+Why a cron job: Klaviyo flows cannot wait until a date held in an event property, so the Worker sends this event at the right moment and the post-class email flow triggers on it. The email arrives 60 to 90 minutes after the session ends (the event time is the end plus 60 minutes, and the Worker sends it at the next 30-minute run). All session types are included. Properties: `alert_kind` (`low` or `comment`), `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `session_type`, `class_type`, `session_start`, `session_start_local`, `session_end`, `session_end_local`, `teacher_name`, `location_name`, `feedback_url`.
 
 ## Session event properties
 
@@ -69,5 +69,5 @@ When `FEEDBACK_SIGNING_SECRET` is set, the event also carries `feedback_url`: a 
 
 ## Low Feedback Alert (PROPOSED, built 2026-12-23, off)
 
-Sent when a guest rates anything 1 or 2 out of 5 in the feedback form, only when `LOW_FEEDBACK_ALERT="true"`. Rafa approves the name before it is switched on. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `teacher_name`, `session_start_local`, `lowest_rating`, `low_ratings` (list such as `teacher:1`), `concerns` (list), `mentions_teacher`, `has_comment`. No comment text. `unique_id` is `low_feedback:<bookingId>`. No flow uses it yet. See `docs/LOW_FEEDBACK_ALERT.md`.
+Sent when a guest rates anything 1 or 2 out of 5, or a 3 with a written comment, in the feedback form, only when `LOW_FEEDBACK_ALERT="true"`. Rafa approves the name before it is switched on. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `teacher_name`, `session_start_local`, `lowest_rating`, `low_ratings` (list such as `teacher:1`), `concerns` (list), `mentions_teacher`, `has_comment`. No comment text. `unique_id` is `low_feedback:<bookingId>`. No flow uses it yet. See `docs/LOW_FEEDBACK_ALERT.md`.
 

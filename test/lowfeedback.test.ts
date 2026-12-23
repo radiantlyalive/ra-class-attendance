@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Env } from '../src/env';
-import { buildAlertEmail, findLowRatings, flushPendingLowFeedback, handleLowFeedback } from '../src/feedback/lowscore';
+import { alertCase, buildAlertEmail, findLowRatings, flushPendingLowFeedback, handleLowFeedback } from '../src/feedback/lowscore';
 import type { FeedbackRecord } from '../src/feedback/store';
 import { handleFeedback } from '../src/feedback/handler';
 import { saveMeta } from '../src/feedback/store';
@@ -55,7 +55,29 @@ describe('findLowRatings', () => {
   });
 });
 
+describe('alertCase', () => {
+  it('alerts on a 1 or 2, on a 3 with a comment, and not on a 3 without a comment or a 4 with one', () => {
+    expect(alertCase(rec({ teacher: 2, class: 5 }))?.kind).toBe('low');
+    expect(alertCase(rec({ teacher: 3, class: 5 }, { anything_else: 'The room was too hot.' }))?.kind).toBe('comment');
+    expect(alertCase(rec({ teacher: 3, class: 5 }))).toBeNull();
+    expect(alertCase(rec({ teacher: 4, class: 5 }, { anything_else: 'Lovely.' }))).toBeNull();
+    expect(alertCase(rec({ teacher: 3 }, { anything_else: '   ' }))).toBeNull();
+  });
+  it('a 1 or 2 wins over a 3 with a comment', () => {
+    const c = alertCase(rec({ teacher: 1, studio: 3 }, { anything_else: 'x' }))!;
+    expect(c.kind).toBe('low');
+    expect(c.ratings.map((l) => l.key)).toEqual(['teacher']);
+  });
+});
+
 describe('buildAlertEmail', () => {
+  it('words a 3 with a comment as something to review', () => {
+    const r = rec({ studio: 3, class: 5 }, { anything_else: 'It was too hot.' });
+    const { subject, body } = buildAlertEmail(r, alertCase(r)!.ratings, null, 'comment');
+    expect(subject).toBe('Feedback to review (3/5 with a comment): RA Vinyasa with Kadek');
+    expect(body).toContain('gave a 3 out of 5 and wrote a comment');
+    expect(body).toContain('It was too hot.');
+  });
   it('names the guest, contact, ratings, comments and the people to talk to, with no em dash', () => {
     const r = rec({ feeling: 4, teacher: 1, teaching: 2, reception: 5 }, { anything_else: 'The class started late.' });
     const { subject, body } = buildAlertEmail(r, findLowRatings(r.answers.ratings), { firstName: 'Anna', lastName: 'Davies', email: 'anna@example.com', phone: '+62 811 000' });
@@ -86,10 +108,18 @@ describe('handleLowFeedback', () => {
     await handleLowFeedback(env({ LOW_FEEDBACK_ALERT: 'log' }), rec({ teacher: 1 }));
     expect(calls).toHaveLength(0);
   });
-  it('does nothing for scores of 3 or more', async () => {
+  it('does nothing for a 3 without a comment', async () => {
     const calls = stubNet();
     await handleLowFeedback(env({ LOW_FEEDBACK_ALERT: 'true' }), rec({ teacher: 3, class: 5 }));
     expect(calls).toHaveLength(0);
+  });
+  it('alerts for a 3 with a comment and marks the event kind', async () => {
+    const calls = stubNet();
+    await handleLowFeedback(env({ LOW_FEEDBACK_ALERT: 'true' }), rec({ teacher: 3, class: 5 }, { anything_else: 'The pace was too fast.' }));
+    expect(calls.some((c) => c.url.startsWith('https://script.example'))).toBe(true);
+    const a = calls.find((c) => c.url.includes('klaviyo.com'))!.body.data.attributes;
+    expect(a.properties.alert_kind).toBe('comment');
+    expect(a.properties.lowest_rating).toBe(3);
   });
   it('email mode sends the email only, with the contact from Momence', async () => {
     const calls = stubNet();
