@@ -42,7 +42,7 @@ function baliWhen(iso: string | null | undefined): string | null {
   return new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Makassar', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
 }
 
-export function formPage(opts: { token: string; firstName: string | null; sessionName: string; teacherName?: string | null; sessionStart?: string | null; error?: string }): string {
+export function formPage(opts: { token: string; firstName: string | null; sessionName: string; teacherName?: string | null; sessionStart?: string | null; error?: string; preRating?: number }): string {
   const teacher = opts.teacherName?.trim() || null;
   const when = baliWhen(opts.sessionStart);
   const card = `<div class="card"><p class="cn">${esc(displayClassName(opts.sessionName))}</p><p>${[teacher ? `with ${esc(teacher)}` : '', when ? esc(when) : ''].filter(Boolean).join(' &middot; ')}</p></div>`;
@@ -50,9 +50,13 @@ export function formPage(opts: { token: string; firstName: string | null; sessio
   const ratings = RATINGS.map(
     (q) =>
       `<fieldset><legend>${esc(fillQuestion(q.label, teacher, opts.sessionName))}</legend><div class="scale">${[1, 2, 3, 4, 5]
-        .map((n) => `<label><input type="radio" name="${q.key}" value="${n}"><span>${n}</span></label>`)
+        .map((n) => `<label><input type="radio" name="${q.key}" value="${n}"${q.key === 'feeling' && opts.preRating === n ? ' checked' : ''}><span>${n}</span></label>`)
         .join('')}</div><div class="ends"><span>${esc(q.low)}</span><span>${esc(q.high)}</span></div></fieldset>`,
   ).join('');
+  // One-tap link from the email: the number is pre-selected and nothing is saved until the guest taps Send, so mail scanners that open links cannot record ratings.
+  const quick = opts.preRating
+    ? `<div class="card"><p>You chose <strong>${opts.preRating}</strong> for how you feel after class.</p><button type="submit">Send my rating</button><p class="note">Your rating is not sent until you tap Send. You can answer more questions below if you like.</p></div>`
+    : '';
   const open = OPEN.map(
     (q) => `<fieldset><label class="open" for="${q.key}">${esc(fillQuestion(q.label, teacher, opts.sessionName))}</label><textarea id="${q.key}" name="${q.key}" maxlength="2000"></textarea></fieldset>`,
   ).join('');
@@ -60,7 +64,7 @@ export function formPage(opts: { token: string; firstName: string | null; sessio
     'Tell us how it was',
     `<p class="eyebrow">Radiantly Alive</p><hr class="rule"><h1>${hello}</h1><p class="lead">Two minutes, every question is optional, and your answers go straight to our team.</p>${card}${
       opts.error ? `<div class="err">${esc(opts.error)}</div>` : ''
-    }<form method="post" action="/feedback"><input type="hidden" name="t" value="${esc(opts.token)}">${ratings}${open}<button type="submit">Send feedback</button></form><p class="note">1 is the lowest, 5 is the highest.</p>`,
+    }<form method="post" action="/feedback"><input type="hidden" name="t" value="${esc(opts.token)}">${quick}${ratings}${open}<button type="submit">Send feedback</button></form><p class="note">1 is the lowest, 5 is the highest.</p>`,
   );
 }
 

@@ -33,12 +33,15 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
   if (!env.FEEDBACK_SIGNING_SECRET) return html(invalidPage(), 404);
 
   if (request.method === 'GET') {
-    const token = new URL(request.url).searchParams.get('t') ?? '';
+    const params = new URL(request.url).searchParams;
+    const token = params.get('t') ?? '';
+    const r = Number(params.get('r'));
+    const preRating = Number.isInteger(r) && r >= 1 && r <= 5 ? r : undefined;
     const p = await verifyFeedbackToken(env.FEEDBACK_SIGNING_SECRET, token, nowMs);
     if (!p) return html(invalidPage(), 400);
     const meta = await loadMeta(env, p.b);
     if (await hasSubmitted(env, p.b)) return html(thanksPage(meta?.firstName ?? null, true));
-    return html(formPage({ token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', teacherName: meta?.teacherName ?? null, sessionStart: meta?.sessionStart ?? null }));
+    return html(formPage({ preRating, token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', teacherName: meta?.teacherName ?? null, sessionStart: meta?.sessionStart ?? null }));
   }
 
   if (request.method === 'POST') {

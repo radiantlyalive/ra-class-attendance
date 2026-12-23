@@ -141,3 +141,33 @@ describe('form without a teacher', () => {
     expect(html).not.toContain('with ');
   });
 });
+
+describe('one-tap rating link', () => {
+  it('pre-selects the number, shows Send my rating, saves nothing on open, and saves on send', async () => {
+    const e = env();
+    await saveMeta(e, 55, { firstName: 'Anna', sessionName: 'Class | Hatha', classType: 'class', teacherName: 'Niko K', sessionStart: '2026-12-02T01:00:00Z', sessionEnd: 'e' });
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    const open = await (await handleFeedback(new Request(`https://x/feedback?t=${token}&r=4`), e, NOW)).text();
+    expect(open).toContain('Send my rating');
+    expect(open).toContain('name="feeling" value="4" checked');
+    expect(open.match(/ checked/g)?.length).toBe(1);
+    // Opening the link twice (a scanner) records nothing.
+    await handleFeedback(new Request(`https://x/feedback?t=${token}&r=4`), e, NOW);
+    const again = await (await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW)).text();
+    expect(again).not.toContain('Send my rating');
+    expect(again).not.toContain(' checked');
+    // Sending the pre-selected rating alone is a valid submission.
+    const res = await submit(e, token, { feeling: '4' });
+    expect(res.status).toBe(200);
+    const after = await (await handleFeedback(new Request(`https://x/feedback?t=${token}&r=2`), e, NOW)).text();
+    expect(after).toContain('Thank'); // already submitted
+  });
+  it('ignores a bad rating number', async () => {
+    const e = env();
+    const token = tokenOf((await buildFeedbackUrl(e, ids, NOW))!);
+    for (const r of ['0', '6', 'x', '2.5', '']) {
+      const html = await (await handleFeedback(new Request(`https://x/feedback?t=${token}&r=${r}`), e, NOW)).text();
+      expect(html).not.toContain('Send my rating');
+    }
+  });
+});
