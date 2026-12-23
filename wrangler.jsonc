@@ -36,7 +36,7 @@
     "FEEDBACK_FLOW_ID": "SSy4dx",
     // Alert Viva when a guest rates anything 1 or 2 out of 5. "true" = email and Klaviyo event, "email" = email only, "log" = log only, anything else = off.
     // Needs the Apps Script update (docs/LOW_FEEDBACK_ALERT.md). The event name needs Rafa's approval before "true".
-    "LOW_FEEDBACK_ALERT": "off",
+    "LOW_FEEDBACK_ALERT": "email",
     // Base URL for private feedback links (/feedback?t=...). Change if a custom domain is added.
     "FEEDBACK_BASE_URL": "https://ra-class-attendance.muddy-recipe-77c7.workers.dev",
     // Tab name in the feedback Google Sheet (row 1 must hold the headers from src/feedback/sheets.ts).

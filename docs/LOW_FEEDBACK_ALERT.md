@@ -29,7 +29,7 @@ flowchart TD
 
 ## Switch
 
-`LOW_FEEDBACK_ALERT` in `wrangler.jsonc`: `"true"` email and event, `"email"` email only, `"log"` log only, anything else off. It is **"off"** in the repo and in production today.
+`LOW_FEEDBACK_ALERT` in `wrangler.jsonc`: `"true"` email and event, `"email"` email only, `"log"` log only, anything else off. It is **"email"** in production since 2026-12-23 (version `fe6a30cd`): email to Viva only, no Klaviyo event yet.
 
 ## To switch on (each needs its own yes)
 
