@@ -16,6 +16,8 @@ The journey, production flow and everything inside the Worker are written up in 
 - **Momence:** OAuth client "Class Attendance" (password grant). Outgoing webhook to the Worker URL, every event sent. The Anniversary booking clients and webhook belong to `ra-anniversary-booking` and are untouched.
 - **Still open:** G1 (signature scheme), D4 opt-in method and the owner of Klaviyo form `TnVzv8`, bounce rate on the flow email, Rafa's sign-off on the feedback question wording and the new preview text, the sheet automation choice, the Klaviyo account time zone (GMT+7, Bali is GMT+8), UTM capture (Momence carries none).
 
+**Update 2026-12-23 (evening):** the post-class flow email now uses the one-tap rating template (Klaviyo copy `Y3TKpy` of draft `UPbLir`), flow still live, re-entry set to 8 hours by Haidar. Radiant Day block still OFF (`RADIANT_DAY_PROPS="log"`). The after-purchase flow `Ty4JBa` is still a draft; its email now uses the upgraded template `V6rwV6` (copy of `SmZ5G7`) with lunch chosen at reception. The flowchart and the go-live plan for Radiant Day are in `docs/RADIANT_DAY.md`.
+
 Read `CLAUDE.md` first for working rules. File layout is in `README.md`.
 
 ## Goal
@@ -254,8 +256,8 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 
 ### One-tap rating (2026-12-23)
 
-- Decided by Haidar: keep "How do you feel after class?" as the one-tap question; change flow `SSy4dx` re-entry from 1 day to 12 hours (done in the Klaviyo editor, the API cannot change it); transactional not pursued (rejected 18 Dec, consent is D4).
-- Worker DEPLOYED as `0af6c2e9`: the feedback link accepts `&r=1..5`, pre-selects "feeling", shows "Send my rating", saves only on send (mail scanners cannot record ratings). Live email does not use it yet.
+- Decided by Haidar: keep "How do you feel after class?" as the one-tap question; change flow `SSy4dx` re-entry from 1 day (Claude proposed 12 hours; Haidar set **8 hours** in the Klaviyo editor, the API cannot change it); transactional not pursued (rejected 18 Dec, consent is D4).
+- Worker DEPLOYED as `0af6c2e9`: the feedback link accepts `&r=1..5`, pre-selects "feeling", shows "Send my rating", saves only on send (mail scanners cannot record ratings). The flow email now uses it (switched 2026-12-23).
 - Draft template `UPbLir` (one-tap rating row + Radiant Day block, not in any flow). Test sent to Haidar with a layout-only link. Going live needs: yes to point action `127346947` at `UPbLir`.
 - Review file: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
 
@@ -264,3 +266,9 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Decided by Haidar: feedback first, Radiant Day second. Decide after the first week of the block being live whether to test Radiant Day above the rating row (split by a second event property). Watch: Radiant Day link clicks (`utm_content=radiant-day-banner` and `radiant-day-block`), Momence Radiant Day sales, feedback submissions, Gmail opens.
 - Template `UPbLir` now has the plum banner Radiant Day block (desktop and phone banner images, large price image, solid Crimson button), logo header, Agrandir headline images with phone versions, mobile side padding 16px, amber lines removed. Tests sent to Haidar, Abraham, Viva and Azza. Block still off (`RADIANT_DAY_PROPS="log"`), flow still on template `UQwAHA`.
 - Still needed before go-live: Haidar's yes to point flow action `127346947` at `UPbLir`; Azza's copy review before `RADIANT_DAY_PROPS="true"`; preview line decision.
+
+### Switched on 2026-12-23 (evening)
+
+- Flow action `127346947` now uses the one-tap template (Klaviyo made its own copy, `Y3TKpy`; subject, preview, sender, reply-to and UTM tags unchanged; flow still live). Rollback: point it back at `UQwAHA`. Block still off. Still open: the preview text decision.
+- After-purchase flow action `129346688` now uses `V6rwV6` (copy of the upgraded draft `SmZ5G7`). Flow still a draft. Rollback: `VSSqnS`. Lunch wording changed on Haidar's request (choose at reception, no menu); reception or cafe to be confirmed.
+- Flowchart, rules and go-live plan for Radiant Day: `docs/RADIANT_DAY.md`. Combined review file: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
