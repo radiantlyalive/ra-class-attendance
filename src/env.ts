@@ -12,6 +12,12 @@ export interface Env {
   PAYMENT_PROPS: string;
   /** "true" adds first_class to follow-up events; "log" only logs the check; anything else is off. */
   FIRST_CLASS_PROPS?: string;
+  /** "true" adds show_radiant_day to follow-up events; "log" only logs the decision; anything else is off. */
+  RADIANT_DAY_PROPS?: string;
+  /** Days after which a guest may be shown the Radiant Day block again. "0" or empty means never again. */
+  RADIANT_DAY_REPEAT_DAYS?: string;
+  /** Klaviyo flow id of the post-class email, used to recognise its delivered emails. */
+  FEEDBACK_FLOW_ID?: string;
   /** Public base URL of this Worker, used to build the private feedback links. */
   FEEDBACK_BASE_URL: string;
 

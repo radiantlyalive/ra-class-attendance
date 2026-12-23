@@ -4,6 +4,7 @@ import { sendEvent, upsertProfile } from '../klaviyo/client';
 import { addToClassList } from '../klaviyo/lists';
 import { csvSet } from '../lib/text';
 import { noteBooking, paymentExtra, recordPayment } from './paymentprops';
+import { noteRadiantDayPurchase } from './radiantday';
 import { log } from '../lib/log';
 import { MomenceClient, MomenceHttpError } from '../momence/client';
 import { UNKNOWN_SESSION_TYPE, type SessionInfo } from '../momence/shape';
@@ -86,6 +87,7 @@ export async function processWebhook(env: Env, wh: ParsedWebhook): Promise<Outco
       itemUnitTaxes: pay.sessionItems.map((i) => i.unitTax),
     });
     await recordPayment(env, pay);
+    await noteRadiantDayPurchase(env, pay);
     const evt = buildPaymentEvent(wh, pay);
     if (!evt) {
       log('warn', 'no_email_for_payer', { paymentTransactionId: pay.id, event: wh.event });

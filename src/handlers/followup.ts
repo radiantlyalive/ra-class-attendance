@@ -6,6 +6,7 @@ import { sendEvent } from '../klaviyo/client';
 import { log } from '../lib/log';
 import { MomenceClient } from '../momence/client';
 import { firstClassExtra } from './firstclass';
+import { radiantDayDecision } from './radiantday';
 import { paymentExtra } from './paymentprops';
 
 /** How far back to look. Wider than the cron gap, so a missed run is caught by the next one. */
@@ -48,6 +49,8 @@ export async function sendPostClassFollowUps(env: Env, nowMs: number = Date.now(
         if (await env.STATE.get(key)) continue;
         const extra = await paymentExtra(env, session, booking.member.id);
         Object.assign(extra, await firstClassExtra(env, momence, booking.member.id, session));
+        const rd = await radiantDayDecision(env, booking.member.id, booking.member.email ?? '');
+        Object.assign(extra, rd.extra);
         const feedbackUrl = await buildFeedbackUrl(env, { bookingId: booking.id, sessionId: session.id, memberId: booking.member.id }, end);
         if (feedbackUrl) extra.feedback_url = feedbackUrl;
         const evt = buildFollowUpEvent(session, booking, extra);
@@ -69,6 +72,7 @@ export async function sendPostClassFollowUps(env: Env, nowMs: number = Date.now(
         const outcome = await sendEvent(env, evt);
         if (outcome === 'sent') {
           await env.STATE.put(key, '1', { expirationTtl: SEEN_TTL_SECONDS });
+          await rd.commit();
           result.sent++;
         }
       }

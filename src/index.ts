@@ -2,6 +2,7 @@ import type { Env } from './env';
 import { handleFeedback, handleTestLink } from './feedback/handler';
 import { flushPendingFeedback } from './feedback/sheets';
 import { sendPostClassFollowUps } from './handlers/followup';
+import { markDeliveredRadiantDay } from './handlers/radiantday';
 import { processWebhook } from './handlers/process';
 import { reconcileRecentSessions } from './handlers/reconcile';
 import { log } from './lib/log';
@@ -49,6 +50,7 @@ export default {
 
   async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
     ctx.waitUntil(reconcileRecentSessions(env));
+    ctx.waitUntil(markDeliveredRadiantDay(env).catch((e) => log('error', 'radiant_day_poll_crashed', { error: e instanceof Error ? e.message : 'unknown' })));
     ctx.waitUntil(flushPendingFeedback(env).catch((e) => log('error', 'feedback_flush_failed', { error: e instanceof Error ? e.message : 'unknown' })));
     ctx.waitUntil(
       sendPostClassFollowUps(env).catch((e) => log('error', 'followup_failed', { error: e instanceof Error ? e.message : 'unknown' })),

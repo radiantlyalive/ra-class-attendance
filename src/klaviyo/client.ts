@@ -96,3 +96,35 @@ export async function addProfileToList(env: Env, listId: string, profileId: stri
   });
   if (res.status !== 204) throw new Error(`klaviyo_list_add_${res.status}`);
 }
+
+export interface ReceivedEvent {
+  datetime: string;
+  props: Record<string, unknown>;
+  email: string | null;
+}
+
+/** Events of one metric after a time, oldest first, with the recipient address from the event itself. Read only. Needs events:read on the key. */
+export async function listEventsSince(env: Env, metricId: string, sinceIso: string, maxPages = 5): Promise<ReceivedEvent[]> {
+  const out: ReceivedEvent[] = [];
+  const q = new URLSearchParams({
+    filter: `and(equals(metric_id,"${metricId}"),greater-than(datetime,${sinceIso}))`,
+    'fields[event]': 'datetime,event_properties',
+    sort: 'datetime',
+    'page[size]': '200',
+  });
+  let path: string | null = `/events?${q.toString()}`;
+  for (let page = 0; page < maxPages && path; page++) {
+    const res: Response = await kfetch(env, path, { method: 'GET' });
+    if (res.status !== 200) throw new Error(`klaviyo_events_${res.status}`);
+    const j: any = await res.json();
+    for (const ev of j.data ?? []) {
+      const props = (ev.attributes?.event_properties ?? {}) as Record<string, unknown>;
+      // Received Email events carry the address in their own properties, so no profile read is needed.
+      const email = String(props['Recipient Email Address'] ?? props['$originating_email'] ?? '').trim();
+      out.push({ datetime: String(ev.attributes?.datetime ?? ''), props, email: email || null });
+    }
+    const next: string | undefined = j.links?.next;
+    path = next ? next.replace(BASE, '') : null;
+  }
+  return out;
+}
