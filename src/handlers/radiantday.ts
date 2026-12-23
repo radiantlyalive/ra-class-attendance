@@ -87,7 +87,8 @@ export async function noteRadiantDayPurchase(env: Env, pay: PaymentInfo): Promis
  */
 export async function markDeliveredRadiantDay(env: Env, nowMs: number = Date.now()): Promise<{ checked: number; marked: number }> {
   const result = { checked: 0, marked: 0 };
-  if (mode(env) !== 'true') return result;
+  // "log" mode also reads, to prove the Klaviyo key can read events. It marks nothing, because log mode records no pending guests.
+  if (mode(env) === 'off') return result;
   const flowId = env.FEEDBACK_FLOW_ID ?? 'SSy4dx';
   const saved = await env.STATE.get(CURSOR_KEY);
   const since = new Date((saved ? Date.parse(saved) : nowMs - 3 * 3600_000) - POLL_OVERLAP_MS).toISOString();

@@ -95,4 +95,10 @@ describe('markDeliveredRadiantDay and the repeat switch', () => {
     expect(await markDeliveredRadiantDay(env, NOW)).toEqual({ checked: 0, marked: 0 });
     expect(env.STATE.store.has('rdpoll:cursor')).toBe(false);
   });
+  it('log mode reads Klaviyo but marks nothing', async () => {
+    const env = mk({ RADIANT_DAY_PROPS: 'log' });
+    stubKlaviyo([{ at: '2026-12-24T03:20:00+00:00', props: { $flow: 'SSy4dx' }, email: 'a@b.co' }]);
+    expect(await markDeliveredRadiantDay(env, NOW)).toEqual({ checked: 1, marked: 0 });
+    expect(env.STATE.store.has('rdshown:1')).toBe(false);
+  });
 });
