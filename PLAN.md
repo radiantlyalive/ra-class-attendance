@@ -258,3 +258,9 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Worker DEPLOYED as `0af6c2e9`: the feedback link accepts `&r=1..5`, pre-selects "feeling", shows "Send my rating", saves only on send (mail scanners cannot record ratings). Live email does not use it yet.
 - Draft template `UPbLir` (one-tap rating row + Radiant Day block, not in any flow). Test sent to Haidar with a layout-only link. Going live needs: yes to point action `127346947` at `UPbLir`.
 - Review file: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
+
+### Radiant Day block position (2026-12-23)
+
+- Decided by Haidar: feedback first, Radiant Day second. Decide after the first week of the block being live whether to test Radiant Day above the rating row (split by a second event property). Watch: Radiant Day link clicks (`utm_content=radiant-day-banner` and `radiant-day-block`), Momence Radiant Day sales, feedback submissions, Gmail opens.
+- Template `UPbLir` now has the plum banner Radiant Day block (desktop and phone banner images, large price image, solid Crimson button), logo header, Agrandir headline images with phone versions, mobile side padding 16px, amber lines removed. Tests sent to Haidar, Abraham, Viva and Azza. Block still off (`RADIANT_DAY_PROPS="log"`), flow still on template `UQwAHA`.
+- Still needed before go-live: Haidar's yes to point flow action `127346947` at `UPbLir`; Azza's copy review before `RADIANT_DAY_PROPS="true"`; preview line decision.
