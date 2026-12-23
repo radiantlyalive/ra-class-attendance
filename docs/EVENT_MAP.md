@@ -66,3 +66,8 @@ On `session-booking-checked-in` where `session_type` is in `CLASS_SESSION_TYPES`
 ## Feedback link on `Class Follow-up Due`
 
 When `FEEDBACK_SIGNING_SECRET` is set, the event also carries `feedback_url`: a private link per booking (`<FEEDBACK_BASE_URL>/feedback?t=<token>`). The token holds booking, session and member ids and an expiry (14 days after the class ends), signed with HMAC-SHA256. It holds no name or email. Without the secret the property is omitted and the form returns 404.
+
+## Low Feedback Alert (PROPOSED, built 2026-12-23, off)
+
+Sent when a guest rates anything 1 or 2 out of 5 in the feedback form, only when `LOW_FEEDBACK_ALERT="true"`. Rafa approves the name before it is switched on. Properties: `source`, `momence_member_id`, `session_id`, `session_booking_id`, `session_name`, `teacher_name`, `session_start_local`, `lowest_rating`, `low_ratings` (list such as `teacher:1`), `concerns` (list), `mentions_teacher`, `has_comment`. No comment text. `unique_id` is `low_feedback:<bookingId>`. No flow uses it yet. See `docs/LOW_FEEDBACK_ALERT.md`.
+

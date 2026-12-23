@@ -18,6 +18,8 @@ export interface Env {
   RADIANT_DAY_REPEAT_DAYS?: string;
   /** Klaviyo flow id of the post-class email, used to recognise its delivered emails. */
   FEEDBACK_FLOW_ID?: string;
+  /** Low-score alert (any rating of 1 or 2). "true" = email to Viva and Klaviyo event, "email" = email only, "log" = log only, anything else = off. */
+  LOW_FEEDBACK_ALERT?: string;
   /** Public base URL of this Worker, used to build the private feedback links. */
   FEEDBACK_BASE_URL: string;
 

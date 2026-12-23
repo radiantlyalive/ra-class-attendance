@@ -24,6 +24,8 @@ export const METRICS = {
   paymentPending: 'Payment Pending',
   paymentFailed: 'Payment Failed',
   classFollowUpDue: 'Class Follow-up Due',
+  /** Sent when a guest rates anything 1 or 2 out of 5. PROPOSED name, Rafa to approve before LOW_FEEDBACK_ALERT is "true". */
+  lowFeedbackAlert: 'Low Feedback Alert',
 } as const;
 
 export const SESSION_EVENTS: Record<string, { metric: string; memberField: string }> = {

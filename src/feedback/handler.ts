@@ -2,6 +2,7 @@ import type { Env } from '../env';
 import { log } from '../lib/log';
 import { signFeedbackToken, verifyFeedbackToken } from '../lib/token';
 import { formPage, invalidPage, thanksPage } from './page';
+import { handleLowFeedback } from './lowscore';
 import { readAnswers } from './questions';
 import { writeOrQueue } from './sheets';
 import { hasSubmitted, loadMeta, saveMeta, saveRecord, type FeedbackMeta } from './store';
@@ -59,6 +60,7 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
     const record = { ...base, bookingId: p.b, sessionId: p.s, memberId: p.m, submittedAt: new Date(nowMs).toISOString(), answers };
     await saveRecord(env, record);
     await writeOrQueue(env, record); // KV is the source of truth; a failed sheet write is retried by the cron
+    await handleLowFeedback(env, record); // alert Viva on any rating of 1 or 2 (off unless LOW_FEEDBACK_ALERT is set); never throws
     log('info', 'feedback_submitted', { bookingId: p.b, sessionId: p.s, memberId: p.m, rated: Object.keys(answers.ratings).length });
     return html(thanksPage(base.firstName));
   }

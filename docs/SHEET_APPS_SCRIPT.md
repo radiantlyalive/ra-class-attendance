@@ -48,3 +48,13 @@ Deploy, then Manage deployments, edit the existing deployment and pick "New vers
 | `sheet_webhook_401` or `403` | The web app is not set to "Anyone", or it was not authorised. Redeploy. |
 | `sheet_webhook_404` | The address in `SHEET_WEBHOOK_URL` is wrong or an old deployment was removed. |
 | Rows wait | They are queued (`fbpending:<id>`) and retried every 30 minutes. The answer itself is always safe in the Worker. |
+
+## Low-score alert email (added 2026-12-23)
+
+The same script can email Viva when a guest rates anything 1 or 2. Full description in `docs/LOW_FEEDBACK_ALERT.md`. To enable it:
+
+1. Paste the new `apps-script/Code.gs` over the old code (it adds an `alert_` function) and save.
+2. Project settings, Script properties, add `ALERT_EMAIL` with Viva's address (several addresses can be separated with commas).
+3. Deploy, Manage deployments, edit the existing deployment, Version: New version, Deploy. The web app address stays the same. Google may ask to allow sending email.
+4. Nothing changes until the Worker variable `LOW_FEEDBACK_ALERT` is set to `email` or `true` and the Worker is deployed. The script remembers the last 300 booking ids it has alerted, so a retry never emails twice.
+

@@ -10,6 +10,7 @@ function doPost(e) {
     var body = JSON.parse(e.postData.contents);
     var key = PropertiesService.getScriptProperties().getProperty('SHEET_KEY');
     if (!key || body.key !== key) return reply_({ ok: false, error: 'unauthorized' });
+    if (body.alert) return alert_(body.alert);
     var rows = body.values;
     if (!Array.isArray(rows) || rows.length === 0) return reply_({ ok: false, error: 'no rows' });
 
@@ -35,6 +36,30 @@ function doPost(e) {
     }
   } catch (err) {
     return reply_({ ok: false, error: String(err) });
+  }
+}
+
+/**
+ * Low-score alert: emails the text the Worker built to the address in the script property ALERT_EMAIL (Viva).
+ * Remembers the last 300 booking ids so a retry never sends the same alert twice.
+ */
+function alert_(a) {
+  var props = PropertiesService.getScriptProperties();
+  var to = props.getProperty('ALERT_EMAIL');
+  if (!to) return reply_({ ok: false, error: 'ALERT_EMAIL not set' });
+  if (!a || !a.subject || !a.body) return reply_({ ok: false, error: 'empty alert' });
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var id = String(a.bookingId);
+    var sent = JSON.parse(props.getProperty('ALERTED_IDS') || '[]');
+    if (sent.indexOf(id) !== -1) return reply_({ ok: true, duplicate: true });
+    MailApp.sendEmail({ to: to, subject: String(a.subject).slice(0, 200), body: String(a.body).slice(0, 8000), name: 'RA feedback alert' });
+    sent.push(id);
+    props.setProperty('ALERTED_IDS', JSON.stringify(sent.slice(-300)));
+    return reply_({ ok: true, sent: true });
+  } finally {
+    lock.releaseLock();
   }
 }
 

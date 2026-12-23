@@ -272,3 +272,10 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Flow action `127346947` now uses the one-tap template (Klaviyo made its own copy, `Y3TKpy`; subject, preview, sender, reply-to and UTM tags unchanged; flow still live). Rollback: point it back at `UQwAHA`. Block still off. Still open: the preview text decision.
 - After-purchase flow action `129346688` now uses `V6rwV6` (copy of the upgraded draft `SmZ5G7`). Flow still a draft. Rollback: `VSSqnS`. Lunch wording changed on Haidar's request (choose at reception, no menu); reception or cafe to be confirmed.
 - Flowchart, rules and go-live plan for Radiant Day: `docs/RADIANT_DAY.md`. Combined review file: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
+
+### Low-score alert (built 2026-12-23, OFF)
+
+- Asked by Haidar: alert Viva on low feedback so she can reach out, offer an interview and a complimentary class, and talk to the staff mentioned. Decided: any single rating of 1 or 2 out of 5; email plus a Klaviyo event.
+- Built, tested (135 tests pass), NOT deployed: `src/feedback/lowscore.ts`, switch `LOW_FEEDBACK_ALERT="off"`, Apps Script `alert_` function, event `Low Feedback Alert` (name proposed, Rafa to approve). Flowchart, contents and switch-on steps: `docs/LOW_FEEDBACK_ALERT.md`.
+- To switch on: Haidar updates the Apps Script and sets `ALERT_EMAIL`; test with `email`; Rafa approves the event name; yes to `true`. Open: backup recipient, complimentary class policy, whether a 3 with a harsh comment should alert.
+
