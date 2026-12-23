@@ -245,3 +245,9 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - To go live (each needs its own yes): set `RADIANT_DAY_PROPS="true"` and deploy; point flow action `127346947` at the new template. Check first that the Klaviyo key can read events (poll logs `radiant_day_poll_failed` if not). Seed `rdbought:<memberId>` for Radiant Day buyers since 10 Dec before go-live.
 - Open: Azza reviews the block copy; Rafa's copy approval; lunch, afternoon classes and class card line after today's after-purchase review.
 - Review file: https://claude.ai/artifact/5exExbkcho9P7A6J523AX2
+
+### Radiant Day buyer seed (2026-12-23)
+
+- Klaviyo `Payment Succeeded` events since 2 Dec (1,818) were searched for item names containing "Radiant Day": **none found**. There is nothing to seed. The Worker now records `rdbought:<memberId>` for any future Radiant Day payment, so buyers are excluded from then on.
+- Note for the AoV goal: no Radiant Day sale appears in the payment events since the offer opened on 10 Dec. If sales exist in Momence but not in these events, the Worker did not see them (payments without a payer email are skipped), so check Momence directly before reading too much into this.
+- Klaviyo key read test: `RADIANT_DAY_PROPS="log"` build (also reads received emails, marks nothing) is committed; deploy pending a yes. Read `radiant_day_poll` or `radiant_day_poll_failed` in the logs after the next cron run.
