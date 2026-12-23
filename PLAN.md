@@ -251,3 +251,10 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Klaviyo `Payment Succeeded` events since 2 Dec (1,818) were searched for item names containing "Radiant Day": **none found**. There is nothing to seed. The Worker now records `rdbought:<memberId>` for any future Radiant Day payment, so buyers are excluded from then on.
 - Note for the AoV goal: no Radiant Day sale appears in the payment events since the offer opened on 10 Dec. If sales exist in Momence but not in these events, the Worker did not see them (payments without a payer email are skipped), so check Momence directly before reading too much into this.
 - Klaviyo key read test: `RADIANT_DAY_PROPS="log"` build (also reads received emails, marks nothing) is committed; deploy pending a yes. Read `radiant_day_poll` or `radiant_day_poll_failed` in the logs after the next cron run.
+
+### One-tap rating (2026-12-23)
+
+- Decided by Haidar: keep "How do you feel after class?" as the one-tap question; change flow `SSy4dx` re-entry from 1 day to 12 hours (done in the Klaviyo editor, the API cannot change it); transactional not pursued (rejected 18 Dec, consent is D4).
+- Worker DEPLOYED as `0af6c2e9`: the feedback link accepts `&r=1..5`, pre-selects "feeling", shows "Send my rating", saves only on send (mail scanners cannot record ratings). Live email does not use it yet.
+- Draft template `UPbLir` (one-tap rating row + Radiant Day block, not in any flow). Test sent to Haidar with a layout-only link. Going live needs: yes to point action `127346947` at `UPbLir`.
+- Review file: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
