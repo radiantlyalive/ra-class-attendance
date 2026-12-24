@@ -287,3 +287,10 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - After-purchase flow email now uses template copy `RBSv6D` (of draft `SmZ5G7`): lunch is ordered directly at the cafe, no menu, following Viva's monday reply (Haidar had said reception; to be confirmed). Flow still a draft, not transactional (Abe's request to mark it transactional not done, D4). Test sent to Haidar.
 - Viva's new Radiant Day block copy is in draft template `UZ6fkr` (v4), banner rebuilt. Not in any flow. Choice between the current copy and Viva's, Azza's review, Rafa's approval and the transactional question are open. Details and the monday source: `docs/RADIANT_DAY.md` section 6. Review files: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n and https://claude.ai/artifact/PeJ9UsghLqSgAkEKFNzmra
 
+### Radiant Day block SWITCHED ON (2026-12-24)
+
+- Haidar said "turn it on" after being told the open points. `RADIANT_DAY_PROPS="true"`, DEPLOYED as version `0ef1c16e` (previous with `LOW_FEEDBACK_ALERT="email"`: `fe6a30cd`). From the next cron run, each guest not yet shown the offer, not a buyer and not pending gets `show_radiant_day: true` on their `Class Follow-up Due` event. They see the **old block copy** (banner "Stay a whole day next time") inside the live post-class email (Klaviyo copy `Y3TKpy`). Viva's copy (draft `UZ6fkr`) is NOT live.
+- Known exposure, told to Haidar before the switch: the post-class email is transactional (since 2026-12-23), the block is promotional, so guests who are not subscribed to marketing can receive an offer. Azza's review and Rafa's copy approval and consent decision (D4) were still open. Haidar chose to proceed.
+- Rollback: set `RADIANT_DAY_PROPS` back to `log` and deploy. Guests already marked pending or shown stay marked (`rdpending`, `rdshown`).
+- Watch: the next cron run logs `radiant_day_decision ... mode:true`; Klaviyo Received Email events mark guests as shown. First week: Radiant Day link clicks (`utm_content=radiant-day-banner`, `radiant-day-block`), Momence sales, feedback submissions, Gmail opens.
+

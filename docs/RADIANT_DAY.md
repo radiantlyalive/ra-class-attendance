@@ -1,6 +1,6 @@
 # Radiant Day in the post-class email, and the after-purchase email
 
-State on 2026-12-23. Decisions are Haidar's unless marked for Rafa. Facts about the code are in `src/handlers/radiantday.ts` and `src/handlers/followup.ts`. History is in `PLAN.md`.
+State on 2026-12-24 (block switched on that day). Decisions are Haidar's unless marked for Rafa. Facts about the code are in `src/handlers/radiantday.ts` and `src/handlers/followup.ts`. History is in `PLAN.md`.
 
 Status key: **LIVE** runs now. **OFF** built but switched off. **DRAFT** exists in Klaviyo, not sending.
 
@@ -51,7 +51,7 @@ One template, one conditional: `{% if event.show_radiant_day %}`. Without the fl
 | Subject "Two minutes: how was your class?", sender marketing@radiantlyalive.com, reply-to info@ | unchanged |
 | One-tap rating row: "How do you feel after class?" (Drained to Radiant), five numbers linking to the signed feedback link plus `&r=N`; the form pre-selects the number and saves only on "Send my rating" | **LIVE** in flow `SSy4dx` since 2026-12-23 (Klaviyo copy `Y3TKpy` of draft `UPbLir`) |
 | Design: logo header, Agrandir headline images with separate phone versions, 16 px phone padding, no full-width amber lines | **LIVE** |
-| Radiant Day block: Plum banner (desktop with texture, larger phone version), four-part day, "Included" line, price image, solid Crimson button "See Radiant Day" (UTM `radiant-day-banner`, `radiant-day-block`) | **OFF** (`RADIANT_DAY_PROPS="log"`: decisions are logged and the delivery poll runs, but no guest gets the flag) |
+| Radiant Day block: Plum banner (desktop with texture, larger phone version), four-part day, "Included" line, price image, solid Crimson button "See Radiant Day" (UTM `radiant-day-banner`, `radiant-day-block`) | **ON since 2026-12-24** (`RADIANT_DAY_PROPS="true"`, Worker version `0ef1c16e`; old copy, not Viva's v4). Inside a transactional email, which is the open consent issue |
 | Flow re-entry | 8 hours (was 1 day), set by Haidar in the Klaviyo editor |
 | Transactional status | rejected 2026-12-18, then **Accepted and on since 2026-12-23** (Haidar okayed it for the feedback email; API read-back `transactional: true`). Consent is D4 (Rafa, not yet told). **A promotional block must not sit inside a transactional email**, so the block stays off until this is decided: (1) a separate marketing email for the offer, (2) the feedback email back to marketing with the block inside, or (3) leave both, which is not recommended. |
 

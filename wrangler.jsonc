@@ -30,7 +30,7 @@
     "FIRST_CLASS_PROPS": "off",
     // Radiant Day block in the post-class email. "true" sets show_radiant_day on the follow-up event for guests not yet shown it.
     // "log" only logs the decision. Anything else is off. Keep off until the new template is approved.
-    "RADIANT_DAY_PROPS": "log",
+    "RADIANT_DAY_PROPS": "true",
     // Days before a guest may be shown the block again. "0" means never again (decision 2026-12-23: off until there is a new brief).
     "RADIANT_DAY_REPEAT_DAYS": "0",
     "FEEDBACK_FLOW_ID": "SSy4dx",
