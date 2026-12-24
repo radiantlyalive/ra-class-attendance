@@ -281,3 +281,9 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Built, tested (139 tests pass), NOT deployed: `src/feedback/lowscore.ts`, switch `LOW_FEEDBACK_ALERT="off"`, Apps Script `alert_` function, event `Low Feedback Alert` (name proposed, Rafa to approve). Flowchart, contents and switch-on steps: `docs/LOW_FEEDBACK_ALERT.md`.
 - To switch on: Haidar updates the Apps Script and sets `ALERT_EMAIL`; test with `email`; Rafa approves the event name; yes to `true`. Open: backup recipient, complimentary class policy, whether the 3-with-a-comment rule alerts too often.
 - DEPLOYED 2026-12-23 as version `fe6a30cd` with `LOW_FEEDBACK_ALERT="email"` (email to Viva only, no Klaviyo event). Next: test with the test link and a rating of 1, delete the TEST sheet row, then Rafa approves the event name before `"true"`.
+
+### After-purchase wording and Viva's block copy (2026-12-23, updated 2026-12-24)
+
+- After-purchase flow email now uses template copy `RBSv6D` (of draft `SmZ5G7`): lunch is ordered directly at the cafe, no menu, following Viva's monday reply (Haidar had said reception; to be confirmed). Flow still a draft, not transactional (Abe's request to mark it transactional not done, D4). Test sent to Haidar.
+- Viva's new Radiant Day block copy is in draft template `UZ6fkr` (v4), banner rebuilt. Not in any flow. Choice between the current copy and Viva's, Azza's review, Rafa's approval and the transactional question are open. Details and the monday source: `docs/RADIANT_DAY.md` section 6. Review files: https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n and https://claude.ai/artifact/PeJ9UsghLqSgAkEKFNzmra
+

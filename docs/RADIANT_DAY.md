@@ -76,10 +76,25 @@ Open: the link target is the Momence product until a Radiant Day page exists; no
 
 Flow `Ty4JBa` "Radiant Day | After purchase guide | DRAFT" (trigger: Radiant Day purchase in Momence, membership 999273). **DRAFT, flow off.**
 
-- The flow email now uses the upgraded template (Klaviyo copy `V6rwV6` of draft `SmZ5G7`), switched on 2026-12-23. Subject "Your Radiant Day begins here", preview "Choose your classes, and see how your day unfolds."
+- The flow email uses the upgraded template: Klaviyo copy `RBSv6D` of draft `SmZ5G7` (first `V6rwV6`, replaced on 2026-12-23 when the lunch wording changed). Subject "Your Radiant Day begins here", preview "Choose your classes, and see how your day unfolds."
 - Upgrade: separate larger phone images for the logo header, the Plum banner and all seven headings, 16 px phone padding, the three full-width amber lines removed.
-- Lunch wording changed on Haidar's request: guests choose lunch at reception, and the email shows no menu. Step 02 and timeline step 04 were edited. The kit envelope is still shown at the cafe. **Open:** confirm with reception whether everything happens at reception or the cafe.
+- Lunch wording (2026-12-23): no menu in the email. Haidar first said guests choose lunch at reception; Viva wrote on monday that they "order directly to cafe", and the email now follows Viva: step 02 "You order your lunch directly at the cafe whenever you are ready to eat", timeline 04 "Order your lunch directly at the cafe whenever it suits you, and show your kit envelope". **Open:** Haidar to confirm cafe, not reception.
 - Not changed, under a separate review: the afternoon classes line (Fly High, Yin, Biomagnetism and Sound Healing) and the class card lines.
-- To go live: Viva's phone check, the reception or cafe answer, the lunch review, and Haidar's separate yes to turn the flow on. Rollback: point the email back at `VSSqnS`.
+- Abe asked on monday to mark this email transactional. Not done: that is the consent question (D4) for Rafa, and this flow stays marketing until he decides.
+- To go live: Viva's phone check, the cafe confirmation, the lunch review, and Haidar's separate yes to turn the flow on. Rollback: `VSSqnS` (original) or `V6rwV6` (reception wording).
 
 Review file for both emails (private): https://claude.ai/artifact/VDPMP97L35QcUSwzJNvS9n
+
+## 6. Viva's new block copy (monday, 2026-12-23) and draft v4
+
+Source: monday item "Offer Email Content" (RADIANT DAY PACKAGE Soft Launch), Viva's replies of 23 Dec 00:12, 07:32 and 08:02 UTC. She attached "Radiant Day thank-you page-selection.pdf", which Claude could not open; the typed text was used.
+
+- **She agrees with one email:** the offer inside the feedback email with "proper wording and placement", not two emails close together.
+- **She finds the current wording too shallow:** it sells the quantity (3 classes, 2 workbooks), not the inner journey.
+- **New copy:** headline "A day to meet yourself"; "You just spent an hour with yourself. Radiant Day is a whole day to go further: an inner journey we have planned for you, from the first breath of the morning to the last quiet moment of the evening."; "Each class opens the way for the next step inward. All you need to do is arrive."; four steps Morning: Arrive, Midday: Let go, Afternoon: Look forward, Evening: Come home; "Your journey includes: three classes chosen to follow one another, two guided workbooks and a pen to keep, and lunch."; "IDR 695k per person. Tax included."
+- **Her suggested opening** "Thank you for practicing with us, we have something for you" (open to discussion) is **not placed**: unclear whether it replaces the email opening or heads the offer block, and the email headline already says "Thank you for practising with us". Spelling "practicing" versus "practising" is Haidar's choice.
+- **Draft v4 built 2026-12-23:** Klaviyo template `UZ6fkr` ("...Radiant Day block v4 (Viva copy) | 2026-12 | DRAFT"). Same email as the live one; only the block changed, with her copy word for word. Banner rebuilt in Canva (design `DAHeiZ4bIKM`) with her headline, desktop and phone (Klaviyo images `425722380`, `425722393`). Price image unchanged. Not in any flow; the live email and older drafts are untouched; `RADIANT_DAY_PROPS` stays `log`.
+- **Decision still open:** Haidar earlier chose to keep the current copy; Viva's is a different source, so neither is chosen. Then Azza's review and Rafa's approval. The block stays off while the post-class email is transactional (section 3).
+- **Side-by-side review file (private):** https://claude.ai/artifact/PeJ9UsghLqSgAkEKFNzmra
+- **No newer feedback** on monday or in Haidar's inbox as of 2026-12-24 01:56 UTC. A separate thread from Abe to Rafa (23 Dec) asks for permission to delete Klaviyo profiles with hard bounces.
+
