@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Env } from '../src/env';
 import { buildFeedbackUrl, handleFeedback } from '../src/feedback/handler';
 import { saveMeta } from '../src/feedback/store';
@@ -169,5 +169,27 @@ describe('one-tap rating link', () => {
       const html = await (await handleFeedback(new Request(`https://x/feedback?t=${token}&r=${r}`), e, NOW)).text();
       expect(html).not.toContain('Send my rating');
     }
+  });
+});
+
+describe('feedback_opened log', () => {
+  it('logs ids and the tapped number on a valid GET, and never the token or a name', async () => {
+    const e = env();
+    await saveMeta(e, 61, { firstName: 'Anna', sessionName: 'Class | RA Vinyasa', classType: 'vinyasa', teacherName: 'Kadek', sessionStart: '2026-12-02T01:00:00Z', sessionEnd: null });
+    const url = await buildFeedbackUrl(e, { bookingId: 61, sessionId: 9, memberId: 1061 }, NOW);
+    const token = tokenOf(url!);
+    const lines: string[] = [];
+    const spy = vi.spyOn(console, 'log').mockImplementation((...a: any[]) => void lines.push(a.join(' ')));
+    await handleFeedback(new Request(`https://x/feedback?t=${token}&r=4`), e, NOW);
+    await handleFeedback(new Request(`https://x/feedback?t=${token}`), e, NOW);
+    await handleFeedback(new Request('https://x/feedback?t=garbage&r=4'), e, NOW);
+    spy.mockRestore();
+    const opened = lines.filter((l) => l.includes('feedback_opened')).map((l) => JSON.parse(l));
+    expect(opened).toHaveLength(2);
+    expect(opened[0]).toMatchObject({ bookingId: 61, sessionId: 9, memberId: 1061, rating: 4, alreadyAnswered: false });
+    expect(opened[1].rating).toBeNull();
+    const all = lines.join('\n');
+    expect(all).not.toContain(token);
+    expect(all).not.toContain('Anna');
   });
 });

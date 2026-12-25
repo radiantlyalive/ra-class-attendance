@@ -294,3 +294,9 @@ The Worker can now add each feedback answer to the sheet through a Google Apps S
 - Rollback: set `RADIANT_DAY_PROPS` back to `log` and deploy. Guests already marked pending or shown stay marked (`rdpending`, `rdshown`).
 - Watch: the next cron run logs `radiant_day_decision ... mode:true`; Klaviyo Received Email events mark guests as shown. First week: Radiant Day link clicks (`utm_content=radiant-day-banner`, `radiant-day-block`), Momence sales, feedback submissions, Gmail opens.
 
+### Form-opened logging (2026-12-25)
+
+- Worker DEPLOYED as version `f89e3b86`: a valid `GET /feedback` now logs `feedback_opened` with booking, session and member ids, the tapped rating (1 to 5, or null) and whether the booking was already answered. No token, name or email. 140 tests pass. Purpose: count guests who tap a rating or open the form and never send. Read it in the Cloudflare logs (Workers Observability) for `ra-class-attendance`; Klaviyo "Clicked Email" events (URL with `&r=N`) are the other source.
+- Finding that led to it (23 to 25 Dec, new layout): 3 rating clicks from 2 guests, 1 sent. The bigger gap is that few guests click at all (3 clicks from 142 delivered).
+- Bounced emails tab refreshed by Claude on 2026-12-25 (rows 85 to 172, 18 to 25 Dec). It stays manual until the daily routine has the Klaviyo and Sheets connectors.
+

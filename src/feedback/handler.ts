@@ -41,7 +41,10 @@ export async function handleFeedback(request: Request, env: Env, nowMs: number =
     const p = await verifyFeedbackToken(env.FEEDBACK_SIGNING_SECRET, token, nowMs);
     if (!p) return html(invalidPage(), 400);
     const meta = await loadMeta(env, p.b);
-    if (await hasSubmitted(env, p.b)) return html(thanksPage(meta?.firstName ?? null, true));
+    const already = await hasSubmitted(env, p.b);
+    // Ids and the tapped number only: lets us count guests who open the form (or tap a rating) and never send. No token, name or email.
+    log('info', 'feedback_opened', { bookingId: p.b, sessionId: p.s, memberId: p.m, rating: preRating ?? null, alreadyAnswered: already });
+    if (already) return html(thanksPage(meta?.firstName ?? null, true));
     return html(formPage({ preRating, token, firstName: meta?.firstName ?? null, sessionName: meta?.sessionName ?? 'your class', teacherName: meta?.teacherName ?? null, sessionStart: meta?.sessionStart ?? null }));
   }
 
